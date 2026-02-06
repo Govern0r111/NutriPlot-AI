@@ -1,0 +1,406 @@
+# Frontend Development Build List - NutriPlot AI
+
+**Your Name: Person 0 (Frontend Lead)**
+
+**Primary Technologies: React.js, Vite, Tailwind CSS, Leaflet**
+
+---
+
+## Phase 1: Project Setup and Infrastructure
+
+### 1.1 Initialize React Application
+- [ ] Create Vite React project: `npm create vite@latest frontend -- --template react`
+- [ ] Navigate to frontend directory and install dependencies
+- [ ] Configure Vite development server settings
+- [ ] Test that development server runs successfully on localhost
+
+### 1.2 Install Core Dependencies
+- [ ] Install Tailwind CSS: `npm install -D tailwindcss postcss autoprefixer`
+- [ ] Initialize Tailwind configuration: `npx tailwindcss init -p`
+- [ ] Configure Tailwind content paths in tailwind.config.js
+- [ ] Add Tailwind directives to CSS entry file
+- [ ] Install React Router: `npm install react-router-dom`
+- [ ] Install Axios for API calls: `npm install axios`
+
+### 1.3 Install Mapping Dependencies
+- [ ] Install Leaflet: `npm install leaflet`
+- [ ] Install React-Leaflet: `npm install react-leaflet`
+- [ ] Install Leaflet Draw plugin: `npm install leaflet-draw`
+- [ ] Install Turf.js for geospatial calculations: `npm install @turf/turf`
+- [ ] Import Leaflet CSS in main application file
+
+### 1.4 Install Additional Libraries
+- [ ] Install state management: `npm install zustand` (or Context API - built-in)
+- [ ] Install browser-image-compression: `npm install browser-image-compression`
+- [ ] Install jsPDF for PDF generation: `npm install jspdf`
+- [ ] Install date-fns for date formatting: `npm install date-fns`
+
+### 1.5 Configure PWA Support
+- [ ] Install Vite PWA plugin: `npm install -D vite-plugin-pwa`
+- [ ] Configure service worker in vite.config.js
+- [ ] Define caching strategies for offline functionality
+- [ ] Create manifest.json for PWA metadata
+- [ ] Test PWA installation on mobile device
+
+---
+
+## Phase 2: Design System Implementation
+
+### 2.1 Configure Tailwind Theme
+- [ ] Define custom colors in tailwind.config.js (Emerald-600, Slate-900, Rose-600, Stone-50)
+- [ ] Configure custom font families (Inter/Montserrat, JetBrains Mono)
+- [ ] Set up responsive breakpoints
+- [ ] Define custom spacing and sizing utilities
+
+### 2.2 Create Base Components
+- [ ] Build Button component with variants (primary, secondary, danger)
+- [ ] Build Input component with validation states
+- [ ] Build Card component for content sections
+- [ ] Build Modal component for dialogs
+- [ ] Build Loading spinner component
+- [ ] Build Toast notification component
+- [ ] Create Icon system or integrate icon library
+
+### 2.3 Layout Components
+- [ ] Build Header/Navigation component
+- [ ] Build Sidebar component for desktop
+- [ ] Build Bottom navigation for mobile
+- [ ] Build responsive container/wrapper components
+- [ ] Implement mobile-first responsive layouts
+
+---
+
+## Phase 3: Authentication and User Management
+
+### 3.1 Authentication Pages
+- [ ] Build Login page with email/password form
+- [ ] Build Registration page with validation
+- [ ] Build Forgot Password page
+- [ ] Implement form validation with error messages
+- [ ] Add loading states during authentication
+
+### 3.2 Authentication Logic
+- [ ] Create authentication context/store for user state
+- [ ] Implement login API integration
+- [ ] Implement registration API integration
+- [ ] Store JWT token in localStorage/sessionStorage
+- [ ] Create protected route wrapper component
+- [ ] Implement automatic token refresh logic
+- [ ] Handle token expiration and logout
+
+### 3.3 User Profile
+- [ ] Build user profile page
+- [ ] Display user information and statistics
+- [ ] Implement profile editing functionality
+- [ ] Add password change functionality
+
+---
+
+## Phase 4: Mapping and Geospatial Interface
+
+### 4.1 Base Map Component
+- [ ] Create FieldMap component with Leaflet integration
+- [ ] Configure OpenStreetMap tile layer
+- [ ] Implement geolocation to center map on user position
+- [ ] Add zoom controls and map attribution
+- [ ] Handle geolocation permission denied scenarios
+- [ ] Implement map search functionality for locations
+
+### 4.2 Drawing Tools Integration
+- [ ] Integrate Leaflet Draw toolbar
+- [ ] Enable polygon drawing tool
+- [ ] Implement draw start/complete event handlers
+- [ ] Validate minimum polygon vertices (at least 3 points)
+- [ ] Detect and prevent self-intersecting polygons
+- [ ] Add visual feedback during drawing
+
+### 4.3 Area Calculation
+- [ ] Integrate Turf.js area calculation
+- [ ] Calculate area immediately when polygon closes
+- [ ] Convert square meters to acres and hectares
+- [ ] Display calculated area prominently
+- [ ] Allow user to select preferred unit system
+- [ ] Store unit preference in user settings
+
+### 4.4 Field Management Interface
+- [ ] Build field creation form (name, crop type, boundary)
+- [ ] Display list of user's existing fields
+- [ ] Implement field selection to view on map
+- [ ] Add field editing capability (rename, update boundary)
+- [ ] Add field deletion with confirmation dialog
+- [ ] Show field metadata (area, crop type, last scan date)
+
+---
+
+## Phase 5: Camera and Image Capture
+
+### 5.1 Camera Capture Interface
+- [ ] Build CameraCapture component
+- [ ] Implement file input with capture="environment" for mobile
+- [ ] Trigger camera on button click
+- [ ] Display captured image preview
+- [ ] Provide retake/confirm options
+- [ ] Handle camera permission errors gracefully
+
+### 5.2 Image Processing
+- [ ] Integrate browser-image-compression library
+- [ ] Compress images to max 1280px dimension
+- [ ] Compress to ~80% quality JPEG
+- [ ] Display compression progress indicator
+- [ ] Validate image file types (JPEG, PNG only)
+- [ ] Validate image file size limits (max 10MB before compression)
+
+### 5.3 Image Upload
+- [ ] Create upload function to backend API
+- [ ] Display upload progress bar
+- [ ] Handle upload success and failure states
+- [ ] Queue uploads for offline scenarios
+- [ ] Implement retry logic for failed uploads
+
+---
+
+## Phase 6: Zone Management System
+
+### 6.1 Zone Creation
+- [ ] Build ZoneManager component
+- [ ] Implement pin drop functionality within field boundaries
+- [ ] Validate that pins are within field polygon
+- [ ] Display zone/pin list for selected field
+- [ ] Allow zone deletion
+- [ ] Store zone metadata (coordinates, status)
+
+### 6.2 Zone State Visualization
+- [ ] Display zone markers on map with state colors
+- [ ] Gray marker: No image captured
+- [ ] Yellow marker: Processing/analyzing
+- [ ] Green marker: Healthy diagnosis
+- [ ] Red marker: Deficiency detected
+- [ ] Add tooltips showing zone details on hover
+
+### 6.3 Zone-Scan Integration
+- [ ] Link camera capture to specific zones
+- [ ] Update zone status after image upload
+- [ ] Poll for scan results or use WebSocket updates
+- [ ] Display diagnosis result on zone marker
+- [ ] Show confidence score in zone details
+
+---
+
+## Phase 7: Diagnostic Results Display
+
+### 7.1 PrescriptionPanel Component
+- [ ] Build slide-up modal for mobile view
+- [ ] Build right sidebar for desktop view
+- [ ] Display diagnosis result prominently
+- [ ] Show confidence score with visual indicator
+- [ ] Display calculation breakdown (area × rate = total)
+- [ ] Show recommended fertilizer product and quantity
+
+### 7.2 Results History
+- [ ] Build scan history page for each field
+- [ ] Display chronological list of all scans
+- [ ] Show thumbnail images with diagnosis
+- [ ] Filter scans by deficiency type
+- [ ] Display aggregate field health statistics
+- [ ] Show deficiency trends over time
+
+### 7.3 PDF Export
+- [ ] Integrate jsPDF library
+- [ ] Generate prescription PDF with field map
+- [ ] Include diagnosis details and recommendations
+- [ ] Add calculation breakdown to PDF
+- [ ] Include QR code linking to digital record
+- [ ] Implement PDF download functionality
+- [ ] Add print directly option
+
+---
+
+## Phase 8: Offline Functionality
+
+### 8.1 Service Worker Configuration
+- [ ] Configure app shell caching strategy
+- [ ] Cache static assets (HTML, CSS, JS)
+- [ ] Implement cache-first strategy for app code
+- [ ] Set up network-first with cache fallback for API calls
+
+### 8.2 Offline Data Queue
+- [ ] Set up IndexedDB for offline storage
+- [ ] Queue image uploads when offline
+- [ ] Store scan metadata with queued images
+- [ ] Display pending uploads in UI
+- [ ] Implement background sync when online
+- [ ] Show sync status indicators
+
+### 8.3 Map Tile Caching
+- [ ] Cache viewed map tiles
+- [ ] Limit cache size to prevent storage overflow
+- [ ] Implement cache eviction policy (LRU)
+- [ ] Display offline map availability indicator
+
+---
+
+## Phase 9: Performance Optimization
+
+### 9.1 Code Splitting
+- [ ] Implement React.lazy() for route-based splitting
+- [ ] Lazy load map components only when needed
+- [ ] Lazy load image processing libraries
+- [ ] Create loading fallback components
+
+### 9.2 Image Optimization
+- [ ] Implement lazy loading for scan thumbnails
+- [ ] Add loading="lazy" to img tags
+- [ ] Use intersection observer for custom lazy loading
+- [ ] Implement progressive image loading
+
+### 9.3 Bundle Optimization
+- [ ] Analyze bundle size with Vite build tools
+- [ ] Remove unused dependencies
+- [ ] Enable tree shaking in build config
+- [ ] Minimize external dependencies
+- [ ] Target bundle size under 500KB gzipped
+
+---
+
+## Phase 10: Testing and Quality Assurance
+
+### 10.1 Unit Testing
+- [ ] Set up testing framework (Vitest or Jest)
+- [ ] Write tests for utility functions (area calculation, compression)
+- [ ] Test form validation logic
+- [ ] Test state management functions
+- [ ] Achieve minimum 70% code coverage
+
+### 10.2 Component Testing
+- [ ] Set up React Testing Library
+- [ ] Test Button component interactions
+- [ ] Test Form submission flows
+- [ ] Test Map component rendering
+- [ ] Test Modal open/close behaviors
+
+### 10.3 Integration Testing
+- [ ] Test complete user flows (signup to field creation)
+- [ ] Test image capture to diagnosis workflow
+- [ ] Test offline queue and sync functionality
+- [ ] Test API error handling
+
+### 10.4 Cross-Browser Testing
+- [ ] Test in Chrome/Edge (Chromium)
+- [ ] Test in Firefox
+- [ ] Test in Safari (macOS and iOS)
+- [ ] Test on Android Chrome
+- [ ] Document any browser-specific issues
+
+### 10.5 Outdoor Testing
+- [ ] Test UI visibility in direct sunlight
+- [ ] Test on low battery/power saving mode
+- [ ] Test with weak cellular connection
+- [ ] Test geolocation accuracy in field conditions
+- [ ] Gather user feedback from test farmers
+
+---
+
+## Phase 11: Accessibility and UX Polish
+
+### 11.1 Accessibility Implementation
+- [ ] Add ARIA labels to interactive elements
+- [ ] Ensure keyboard navigation works throughout
+- [ ] Test with screen reader (NVDA or JAWS)
+- [ ] Maintain WCAG AA color contrast ratios
+- [ ] Add focus indicators for keyboard users
+- [ ] Provide alt text for all meaningful images
+
+### 11.2 Error Handling UX
+- [ ] Display clear error messages for all failure scenarios
+- [ ] Implement retry buttons for failed operations
+- [ ] Show connection status indicator
+- [ ] Handle API timeout gracefully
+- [ ] Provide helpful guidance for user errors
+
+### 11.3 Loading States
+- [ ] Add skeleton screens for data loading
+- [ ] Show progress indicators for long operations
+- [ ] Disable buttons during processing
+- [ ] Prevent double-submission of forms
+
+---
+
+## Phase 12: Documentation
+
+### 12.1 Code Documentation
+- [ ] Add JSDoc comments to complex functions
+- [ ] Document component props with PropTypes or TypeScript
+- [ ] Create inline code comments for complex logic
+- [ ] Document environment variables in .env.example
+
+### 12.2 User Documentation
+- [ ] Create user guide for field mapping
+- [ ] Create guide for capturing diagnostic images
+- [ ] Create FAQ document
+- [ ] Add tooltips and help text throughout UI
+
+### 12.3 Developer Documentation
+- [ ] Write frontend/README.md with setup instructions
+- [ ] Document component architecture
+- [ ] Document state management patterns
+- [ ] Document API integration approach
+- [ ] Create troubleshooting guide
+
+---
+
+## Phase 13: Deployment Preparation
+
+### 13.1 Environment Configuration
+- [ ] Set up environment variables for production
+- [ ] Configure API endpoint URLs for different environments
+- [ ] Set up production Supabase connection
+- [ ] Configure CDN for static assets if needed
+
+### 13.2 Build Optimization
+- [ ] Run production build: `npm run build`
+- [ ] Verify build completes without errors
+- [ ] Test production build locally
+- [ ] Check bundle size and optimize if needed
+- [ ] Enable gzip compression on server
+
+### 13.3 Deployment
+- [ ] Choose hosting platform (Vercel, Netlify, or custom)
+- [ ] Configure deployment settings
+- [ ] Set up CI/CD pipeline for automatic deployments
+- [ ] Configure custom domain if applicable
+- [ ] Test deployed application thoroughly
+
+---
+
+## Ongoing Maintenance Tasks
+
+### Regular Updates
+- [ ] Update dependencies monthly for security patches
+- [ ] Monitor error tracking service for bugs
+- [ ] Review performance metrics and optimize bottlenecks
+- [ ] Collect user feedback and prioritize improvements
+- [ ] Keep documentation updated with changes
+
+### Monitoring
+- [ ] Set up analytics (Google Analytics or privacy-friendly alternative)
+- [ ] Monitor bundle size on each build
+- [ ] Track performance metrics (Lighthouse scores)
+- [ ] Monitor error rates and user complaints
+
+---
+
+## Success Criteria
+
+Your frontend is complete when:
+- ✅ Users can register, login, and manage their account
+- ✅ Users can draw field boundaries and see calculated area
+- ✅ Users can capture leaf images with compression
+- ✅ Users can see diagnostic results with prescriptions
+- ✅ Application works offline for core functionality
+- ✅ Application is responsive on mobile and desktop
+- ✅ Application loads in under 3 seconds on 3G connection
+- ✅ All critical user flows have been tested
+- ✅ Accessibility standards are met
+- ✅ Documentation is complete and accurate
+
+**Total Estimated Time: 4-6 weeks for one developer**
