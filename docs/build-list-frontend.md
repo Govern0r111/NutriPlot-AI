@@ -9,28 +9,33 @@
 ## Phase 1: Project Setup and Infrastructure
 
 ### 1.1 Initialize React Application
-- [ ] Create Vite React project: `npm create vite@latest frontend -- --template react`
-- [ ] Navigate to frontend directory and install dependencies
-- [ ] Configure Vite development server settings
-- [ ] Test that development server runs successfully on localhost
+- [x] Create Vite React project: `npm create vite@latest frontend -- --template react`
+- [x] Navigate to frontend directory and install dependencies
+- [x] Configure Vite development server settings
+- [x] Test that development server runs successfully on localhost
 
 ### 1.2 Install Core Dependencies
-- [ ] Install Tailwind CSS: `npm install -D tailwindcss postcss autoprefixer`
-- [ ] Initialize Tailwind configuration: `npx tailwindcss init -p`
-- [ ] Configure Tailwind content paths in tailwind.config.js
-- [ ] Add Tailwind directives to CSS entry file
-- [ ] Install React Router: `npm install react-router-dom`
-- [ ] Install Axios for API calls: `npm install axios`
+- [x] Install Tailwind CSS: `npm install -D tailwindcss postcss autoprefixer`
+- [x] Initialize Tailwind configuration: `npx tailwindcss init -p`
+- [x] Configure Tailwind content paths in tailwind.config.js
+- [x] Add Tailwind directives to CSS entry file
+- [x] Install React Router: `npm install react-router-dom`
+- [x] Install Axios for API calls: `npm install axios`
 
 ### 1.3 Install Mapping Dependencies
-- [ ] Install Leaflet: `npm install leaflet`
-- [ ] Install React-Leaflet: `npm install react-leaflet`
+- [x] Install Leaflet: `npm install leaflet`
+- [x] Install React-Leaflet: `npm install react-leaflet`
 - [ ] Install Leaflet Draw plugin: `npm install leaflet-draw`
 - [ ] Install Turf.js for geospatial calculations: `npm install @turf/turf`
 - [ ] Import Leaflet CSS in main application file
 
 ### 1.4 Install Additional Libraries
-- [ ] Install state management: `npm install zustand` (or Context API - built-in)
+- [x] Install state management: Context API (built-in React)
+- [x] Install Framer Motion for animations: `npm install framer-motion`
+- [x] Install React Three Fiber for 3D: `npm install @react-three/fiber @react-three/drei three`
+- [x] Install Lucide React for icons: `npm install lucide-react`
+- [x] Install shadcn/ui utilities: `npm install class-variance-authority clsx tailwind-merge`
+- [x] Install Radix UI components: `npm install @radix-ui/react-slot`
 - [ ] Install browser-image-compression: `npm install browser-image-compression`
 - [ ] Install jsPDF for PDF generation: `npm install jspdf`
 - [ ] Install date-fns for date formatting: `npm install date-fns`
@@ -47,49 +52,73 @@
 ## Phase 2: Design System Implementation
 
 ### 2.1 Configure Tailwind Theme
-- [ ] Define custom colors in tailwind.config.js (Emerald-600, Slate-900, Rose-600, Stone-50)
-- [ ] Configure custom font families (Inter/Montserrat, JetBrains Mono)
-- [ ] Set up responsive breakpoints
-- [ ] Define custom spacing and sizing utilities
+- [x] Upgraded Tailwind CSS to v4 with @tailwindcss/postcss
+- [x] Define custom colors using CSS variables (green-600 primary, HSL color system)
+- [x] Configure custom font families with antialiasing
+- [x] Set up responsive breakpoints
+- [x] Define custom spacing and sizing utilities
 
 ### 2.2 Create Base Components
-- [ ] Build Button component with variants (primary, secondary, danger)
+- [x] Build Button component with variants (primary, secondary, destructive, outline, ghost, link)
+- [x] Build Button component with sizes (default, sm, lg, icon)
+- [x] Create shadcn/ui utility functions (cn helper)
+- [x] Set up component structure with @/ path alias
 - [ ] Build Input component with validation states
 - [ ] Build Card component for content sections
 - [ ] Build Modal component for dialogs
 - [ ] Build Loading spinner component
 - [ ] Build Toast notification component
-- [ ] Create Icon system or integrate icon library
+- [x] Integrate Lucide React icon library
 
 ### 2.3 Layout Components
-- [ ] Build Header/Navigation component
+- [x] Build Header/Navigation component with fixed positioning
+- [x] Build responsive navigation with mobile/desktop variants
+- [x] Create Landing page (Home) with hero, features, CTA sections
 - [ ] Build Sidebar component for desktop
 - [ ] Build Bottom navigation for mobile
-- [ ] Build responsive container/wrapper components
-- [ ] Implement mobile-first responsive layouts
+- [x] Implement mobile-first responsive layouts
 
 ---
 
 ## Phase 3: Authentication and User Management
 
 ### 3.1 Authentication Pages
-- [ ] Build Login page with email/password form
-- [ ] Build Registration page with validation
+- [x] Build Login page with email/password form
+- [x] Build Registration page with validation
 - [ ] Build Forgot Password page
-- [ ] Implement form validation with error messages
-- [ ] Add loading states during authentication
+- [x] Implement form validation with error messages
+- [x] Add loading states during authentication
 
 ### 3.2 Authentication Logic
-- [ ] Create authentication context/store for user state
-- [ ] Implement login API integration
-- [ ] Implement registration API integration
-- [ ] Store JWT token in localStorage/sessionStorage
-- [ ] Create protected route wrapper component
+- [x] Create authentication context/store for user state
+- [x] Implement login API integration
+- [x] Implement registration API integration
+- [x] Store JWT token in localStorage/sessionStorage
+- [x] Create protected route wrapper component
 - [ ] Implement automatic token refresh logic
-- [ ] Handle token expiration and logout
+- [x] Handle token expiration and logout
 
 ### 3.3 User Profile
-- [ ] Build user profile page
+- [
+
+## Phase 3.5: 3D Animations and Visual Effects (NEW)
+
+### 3.5.1 3D Component Setup
+- [x] Create 3D leaf animation component (FloatingLeaf.jsx)
+- [x] Create background scene with distorted spheres (BackgroundScene.jsx)
+- [x] Create interactive 3D card components (Card3D.jsx)
+- [x] Create features showcase scene (FeaturesScene.jsx)
+- [x] Create main 3D scene wrapper (Scene3D.jsx)
+
+### 3.5.2 Integration with Landing Page
+- [x] Add 3D background to hero section
+- [x] Add floating 3D leaf to hero (desktop only)
+- [x] Add 3D feature cards showcase
+- [x] Add 3D scene to benefits section
+- [x] Integrate Framer Motion animations throughout
+- [x] Optimize 3D rendering with Suspense fallbacks
+
+--- ] Build user profile page
 - [ ] Display user information and statistics
 - [ ] Implement profile editing functionality
 - [ ] Add password change functionality
