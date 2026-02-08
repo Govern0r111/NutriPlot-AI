@@ -1,0 +1,39 @@
+# Core FastAPI dependencies
+fastapi==0.115.0
+uvicorn[standard]==0.32.0
+pydantic==2.10.0
+pydantic-settings==2.6.1
+python-dotenv==1.0.0
+python-multipart==0.0.18
+
+# Database dependencies
+sqlalchemy==2.0.36
+geoalchemy2==0.15.2
+psycopg2-binary==2.9.10
+alembic==1.14.0
+shapely==2.0.6
+
+# Authentication dependencies
+passlib[bcrypt]==1.7.4
+pyjwt==2.9.0
+python-jose[cryptography]==3.3.0
+
+# Image processing
+pillow==11.0.0
+
+# HTTP client
+requests==2.32.3
+httpx==0.28.1
+
+# ML dependencies
+tensorflow==2.17.0
+numpy==1.26.4
+
+# Development dependencies
+pytest==8.3.4
+pytest-asyncio==0.24.0
+black==24.10.0
+pylint==3.3.2
+
+# Monitoring and logging
+python-json-logger==3.2.1
