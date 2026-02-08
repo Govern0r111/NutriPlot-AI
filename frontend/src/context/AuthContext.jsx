@@ -10,26 +10,48 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     // Check if user is logged in on mount
     const checkAuth = async () => {
-      if (authService.isAuthenticated()) {
-        try {
+      try {
+        const session = await authService.getSession();
+        if (session) {
           const userData = await authService.getCurrentUser();
           setUser(userData);
-        } catch (error) {
-          console.error('Failed to fetch user:', error);
-          authService.logout();
         }
+      } catch (error) {
+        console.error('Failed to fetch user:', error);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     checkAuth();
+
+    // Listen for auth state changes
+    const { data: { subscription } } = authService.onAuthStateChange(
+      async (event, session) => {
+        if (session?.user) {
+          setUser(session.user);
+        } else {
+          setUser(null);
+        }
+        setLoading(false);
+      }
+    );
+
+    // Cleanup subscription on unmount
+    return () => {
+      subscription?.unsubscribe();
+    };
   }, []);
 
   const login = async (email, password) => {
-    const data = await authService.login(email, password);
-    const userData = await authService.getCurrentUser();
+    const { user: userData } = await authService.login(email, password);
     setUser(userData);
-    return data;
+    return userData;
+  };
+
+  const loginWithGoogle = async () => {
+    await authService.loginWithGoogle();
+    // User will be set automatically via onAuthStateChange after redirect
   };
 
   const register = async (email, password) => {
@@ -37,8 +59,8 @@ export const AuthProvider = ({ children }) => {
     return data;
   };
 
-  const logout = () => {
-    authService.logout();
+  const logout = async () => {
+    await authService.logout();
     setUser(null);
   };
 
@@ -46,6 +68,7 @@ export const AuthProvider = ({ children }) => {
     user,
     loading,
     login,
+    loginWithGoogle,
     register,
     logout,
     isAuthenticated: !!user,
