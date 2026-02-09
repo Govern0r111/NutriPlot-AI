@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Input from '../ui/Input';
 import { Button } from '../ui/Button';
-import Modal from '../ui/Modal';
+import { Modal } from '../ui/Modal';
 import { X } from 'lucide-react';
 
 const FieldForm = ({ isOpen, onClose, onSubmit, initialData = null, fieldArea = null }) => {

@@ -5,7 +5,7 @@ import Sidebar from '../components/layout/Sidebar';
 import BottomNav from '../components/layout/BottomNav';
 import CameraCapture from '../components/camera/CameraCapture';
 import ImageUpload from '../components/camera/ImageUpload';
-import Modal from '../components/ui/Modal';
+import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
 import { Spinner } from '../components/ui/Spinner';
 import { Camera, MapPin, Calendar, CheckCircle, Clock, AlertCircle } from 'lucide-react';
