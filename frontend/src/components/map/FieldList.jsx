@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent } from '../ui/Card';
 import { Button } from '../ui/Button';
-import Modal from '../ui/Modal';
+import { Modal } from '../ui/Modal';
 import { MapPin, Edit2, Trash2, Calendar, Sprout } from 'lucide-react';
 import { format } from 'date-fns';
 
