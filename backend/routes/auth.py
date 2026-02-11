@@ -2,7 +2,9 @@
 Authentication Routes
 API endpoints for user authentication
 """
-from fastapi import APIRouter, Depends, HTTPException, status, Header
+from fastapi import APIRouter, Depends, HTTPException, status, Header, Request
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 from schemas.auth import (
     UserCreate, UserLogin, TokenResponse, GoogleAuthRequest,
     RefreshTokenRequest, PasswordResetRequest, MessageResponse,
@@ -14,11 +16,15 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+# Initialize rate limiter for authentication endpoints
+limiter = Limiter(key_func=get_remote_address)
+
 router = APIRouter()
 
 
 @router.post("/register", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
-async def register(user_data: UserCreate):
+@limiter.limit("5/minute")  # Phase 13.2: Prevent spam registration
+async def register(request: Request, user_data: UserCreate):
     """
     Register a new user with email and password
     
@@ -43,7 +49,8 @@ async def register(user_data: UserCreate):
 
 
 @router.post("/login", response_model=TokenResponse)
-async def login(credentials: UserLogin):
+@limiter.limit("10/minute")  # Phase 13.2: Prevent brute force login attempts
+async def login(request: Request, credentials: UserLogin):
     """
     Login with email and password
     

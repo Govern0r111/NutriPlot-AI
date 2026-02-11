@@ -16,6 +16,9 @@ from typing import Optional, Tuple, Dict, Any
 import numpy as np
 from PIL import Image
 
+# Retry logic for resilient inference
+from utils.retry import retry_ml_inference
+
 # TensorFlow imports
 try:
     import tensorflow as tf
