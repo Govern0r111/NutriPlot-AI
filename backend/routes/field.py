@@ -31,6 +31,13 @@ from schemas.common import (
 from services.field_service import FieldService
 from utils.database import get_db
 from utils.auth_middleware import get_current_user
+from utils.validators import (
+    validate_field_name,
+    validate_crop_type,
+    validate_polygon_coordinates,
+    sanitize_string
+)
+from utils.exceptions import ValidationError
 from models import User
 
 
@@ -70,27 +77,30 @@ async def create_field(
     
     Returns the created field with calculated area and GeoJSON boundary.
     """
-    try:
-        # Create field using service
-        field = FieldService.create_field(
-            db=db,
-            field_data=field_data,
-            user_id=current_user.id
-        )
-        
-        # Convert to response format with GeoJSON
-        response_data = FieldService.field_to_response(field)
-        
-        return FieldResponse(**response_data)
-        
-    except ValueError as e:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
-        )
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+    # Validate field name (Phase 12.2 - Input Validation)
+    field_data.name = validate_field_name(field_data.name)
+    
+    # Validate crop type (Phase 12.2 - Input Validation)
+    field_data.crop_type = validate_crop_type(field_data.crop_type)
+    
+    # Validate polygon coordinates (Phase 12.2 - Coordinate Validation)
+    field_data.coordinates = validate_polygon_coordinates(field_data.coordinates)
+    
+    # Sanitize optional fields
+    if field_data.soil_type:
+        field_data.soil_type = sanitize_string(field_data.soil_type, max_length=50)
+    
+    # Create field using service
+    field = FieldService.create_field(
+        db=db,
+        field_data=field_data,
+        user_id=current_user.id
+    )
+    
+    # Convert to response format with GeoJSON
+    response_data = FieldService.field_to_response(field)
+    
+    return FieldResponse(**response_data)
             detail=f"Failed to create field: {str(e)}"
         )
 
@@ -326,3 +336,159 @@ async def get_field_statistics(
     )
     
     return stats
+
+
+# ============================================================================
+# PHASE 11: GEOSPATIAL QUERY ENDPOINTS
+# ============================================================================
+
+@router.get(
+    "/at-location",
+    response_model=FieldResponse,
+    summary="Find field at location",
+    description="Find which field (if any) contains the given GPS coordinates."
+)
+async def get_field_at_location(
+    lat: float,
+    lng: float,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Find field containing a specific point location.
+    
+    Query Parameters:
+    - **lat**: Latitude (-90 to 90)
+    - **lng**: Longitude (-180 to 180)
+    
+    Returns:
+    - Field object if coordinates fall within a field boundary
+    - 404 if no field contains the point
+    
+    Use Case:
+    - Determine which field a scan or event occurred in
+    - Validate if coordinates are within user's managed fields
+    """
+    # Validate coordinates
+    if not -90 <= lat <= 90:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid latitude: {lat}. Must be between -90 and 90."
+        )
+    if not -180 <= lng <= 180:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid longitude: {lng}. Must be between -180 and 180."
+        )
+    
+    # Import geospatial utility
+    from utils.geospatial import find_field_at_location
+    
+    # Find field containing this point (filtered by current user)
+    field_data = find_field_at_location(
+        db=db,
+        lat=lat,
+        lng=lng,
+        user_id=current_user.id
+    )
+    
+    if not field_data:
+        raise HTTPException(
+            status_code=404,
+            detail=f"No field found at coordinates ({lat}, {lng})"
+        )
+    
+    # Get full field object from database
+    field = FieldService.get_field_by_id(
+        db=db,
+        field_id=field_data['id'],
+        user_id=current_user.id
+    )
+    
+    if not field:
+        raise HTTPException(
+            status_code=404,
+            detail="Field not found"
+        )
+    
+    return field
+
+
+@router.get(
+    "/nearby",
+    response_model=List[FieldResponse],
+    summary="Find nearby fields",
+    description="Find all fields within specified radius of a location."
+)
+async def get_nearby_fields(
+    lat: float,
+    lng: float,
+    radius_meters: float = 5000,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Find fields within a radius of given coordinates.
+    
+    Query Parameters:
+    - **lat**: Center latitude (-90 to 90)
+    - **lng**: Center longitude (-180 to 180)
+    - **radius_meters**: Search radius in meters (default: 5000m = 5km)
+    
+    Returns:
+    - List of fields ordered by distance from center point
+    - Includes distance_meters for each field
+    
+    Use Cases:
+    - Find fields near a specific location
+    - Discover neighboring fields
+    - Regional field analysis
+    """
+    # Validate coordinates
+    if not -90 <= lat <= 90:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid latitude: {lat}. Must be between -90 and 90."
+        )
+    if not -180 <= lng <= 180:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid longitude: {lng}. Must be between -180 and 180."
+        )
+    
+    # Validate radius
+    if radius_meters <= 0:
+        raise HTTPException(
+            status_code=400,
+            detail="Radius must be greater than 0"
+        )
+    if radius_meters > 100000:  # 100km max
+        raise HTTPException(
+            status_code=400,
+            detail="Radius cannot exceed 100,000 meters (100km)"
+        )
+    
+    # Import geospatial utility
+    from utils.geospatial import nearby_fields
+    
+    # Find nearby fields
+    fields_data = nearby_fields(
+        db=db,
+        lat=lat,
+        lng=lng,
+        radius_meters=radius_meters,
+        user_id=current_user.id
+    )
+    
+    # Get full field objects
+    fields = []
+    for field_data in fields_data:
+        field = FieldService.get_field_by_id(
+            db=db,
+            field_id=field_data['id'],
+            user_id=current_user.id
+        )
+        if field:
+            fields.append(field)
+    
+    return fields

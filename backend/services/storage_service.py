@@ -18,6 +18,7 @@ import logging
 
 from config import settings
 from utils.supabase_client import get_supabase_client
+from utils.retry import retry_storage_upload
 
 logger = logging.getLogger(__name__)
 

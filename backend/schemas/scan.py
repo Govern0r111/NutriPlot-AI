@@ -125,11 +125,16 @@ class ScanListItem(BaseModel):
     """Simplified scan schema for list responses"""
     id: str
     field_id: str
+    field_name: Optional[str] = None
+    image_url: str
     thumbnail_url: Optional[str] = None
-    deficiency_detected: Optional[str] = None
+    predicted_deficiency: Optional[str] = None
     confidence_score: Optional[float] = None
     severity: Optional[str] = None
+    location: Optional[LocationPoint] = None
+    notes: Optional[str] = None
     created_at: datetime
+    distance_meters: Optional[float] = Field(None, description="Distance from query point (for nearby queries)")
     
     class Config:
         from_attributes = True
@@ -139,7 +144,8 @@ class ScanListResponse(BaseModel):
     """Paginated list of scans"""
     total: int = Field(..., description="Total number of scans")
     page: int = Field(..., ge=1, description="Current page number")
-    page_size: int = Field(..., ge=1, le=100, description="Items per page")
+    per_page: int = Field(..., ge=1, le=100, description="Items per page")
+    pages: int = Field(..., ge=0, description="Total number of pages")
     scans: List[ScanListItem] = Field(..., description="Array of scans")
     
     class Config:
@@ -147,11 +153,14 @@ class ScanListResponse(BaseModel):
             "example": {
                 "total": 25,
                 "page": 1,
-                "page_size": 10,
+                "per_page": 10,
+                "pages": 3,
                 "scans": [
                     {
                         "id": "770e8400-e29b-41d4-a716-446655440000",
                         "field_id": "550e8400-e29b-41d4-a716-446655440000",
+                        "field_name": "North Field",
+                        "image_url": "https://storage.example.com/scans/image.jpg",
                         "thumbnail_url": "https://storage.example.com/thumbnails/thumb.jpg",
                         "deficiency_detected": "Nitrogen Deficiency",
                         "confidence_score": 0.92,
