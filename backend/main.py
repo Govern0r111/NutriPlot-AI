@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from config import settings
 from routes import auth, field, scan, prescription
 from utils.database import init_db, close_db, test_db_connection, get_db_info
+from utils.error_handlers import register_exception_handlers
 from services.ml_engine import load_model, get_model_info
 import logging
 
@@ -65,14 +66,68 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS Configuration
+app = FastAPI(
+    title="NutriPlot AI API",
+    description="Agricultural field management and nutrient deficiency detection API",
+    version="1.0.0",
+    docs_url="/docs",
+    redoc_url="/redoc",
+    lifespan=lifespan
+)
+
+# ============================================================================
+# PHASE 13.1: CORS CONFIGURATION
+# ============================================================================
+# Configure Cross-Origin Resource Sharing for frontend access
+# Security considerations:
+# - Only allow specific frontend origins (no wildcards in production)
+# - Enable credentials for authentication cookies/headers
+# - Restrict methods to what's actually needed
+# - Limit exposed headers for security
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.CORS_ORIGINS,
+    # Allow only configured frontend origins (from .env)
+    allow_origins=settings.cors_origins_list,
+    
+    # Allow credentials (cookies, authorization headers)
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    
+    # Restrict to necessary HTTP methods
+    allow_methods=[
+        "GET",      # Read operations
+        "POST",     # Create operations
+        "PUT",      # Full update operations
+        "PATCH",    # Partial update operations
+        "DELETE",   # Delete operations
+        "OPTIONS"   # Preflight requests
+    ],
+    
+    # Restrict to necessary headers
+    allow_headers=[
+        "Content-Type",         # Request content type (JSON, multipart/form-data)
+        "Authorization",        # JWT tokens
+        "Accept",               # Response content type preferences
+        "Accept-Language",      # Localization preferences
+        "X-Requested-With",     # AJAX request identification
+        "X-CSRF-Token"          # CSRF protection token
+    ],
+    
+    # Headers exposed to browser (client can read these)
+    expose_headers=[
+        "Content-Length",       # Response size
+        "Content-Type",         # Response content type
+        "X-Total-Count",        # Pagination: total items
+        "X-Page-Count",         # Pagination: total pages
+        "X-Request-ID"          # Request tracing
+    ],
+    
+    # Cache preflight requests for 1 hour (reduces OPTIONS requests)
+    max_age=3600
 )
+
+# Register global exception handlers (Phase 12.1)
+register_exception_handlers(app)
 
 @app.get("/")
 async def root():

@@ -27,11 +27,30 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
     
-    # CORS Configuration
-    CORS_ORIGINS: List[str] = [
-        "http://localhost:5173",
-        "http://localhost:3000"
-    ]
+    # CORS Configuration (Phase 13.1)
+    # Comma-separated list of allowed origins from environment
+    # e.g., "http://localhost:5173,http://localhost:3000,https://nutriplot.com"
+    CORS_ORIGINS: str = ""
+    
+    @property
+    def cors_origins_list(self) -> List[str]:
+        """Parse CORS_ORIGINS from environment or use defaults"""
+        # Default origins for development
+        default_origins = [
+            "http://localhost:5173",  # Vite dev server (default frontend)
+            "http://localhost:3000",  # Alternative dev server (Next.js, React)
+            "http://localhost:8080",  # Alternative dev server
+            "http://127.0.0.1:5173",  # Localhost alternative
+            "http://127.0.0.1:3000",  # Localhost alternative
+        ]
+        
+        # If CORS_ORIGINS is set in environment, parse it
+        if self.CORS_ORIGINS:
+            # Split comma-separated origins and strip whitespace
+            return [origin.strip() for origin in self.CORS_ORIGINS.split(",") if origin.strip()]
+        
+        # Otherwise use defaults
+        return default_origins
     
     # Application Configuration
     APP_NAME: str = "NutriPlot AI API"
@@ -48,7 +67,14 @@ class Settings(BaseSettings):
     
     # File Upload Configuration
     MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024  # 10MB
-    ALLOWED_EXTENSIONS: List[str] = [".jpg", ".jpeg", ".png"]
+    ALLOWED_EXTENSIONS: str = ".jpg,.jpeg,.png"
+    
+    @property
+    def allowed_extensions_list(self) -> List[str]:
+        """Parse ALLOWED_EXTENSIONS from configuration"""
+        if self.ALLOWED_EXTENSIONS:
+            return [ext.strip() for ext in self.ALLOWED_EXTENSIONS.split(",") if ext.strip()]
+        return [".jpg", ".jpeg", ".png"]
     
     class Config:
         env_file = ".env"
