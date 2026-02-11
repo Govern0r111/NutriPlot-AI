@@ -39,11 +39,23 @@ build/
 *.tflite
 *.pb
 *.onnx
+*.pkl
+*.pth
+*.weights
 
 # Datasets (too large for Git)
+ml/data/raw/
+ml/data/processed/
 ml-model/data/
 *.zip
 *.tar.gz
+*.csv
+dataset/
+checkpoints/
+
+# ML Training artifacts
+ml/results/logs/
+*.log
 
 # Database
 *.db
