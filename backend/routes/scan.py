@@ -10,8 +10,10 @@ This module provides REST API endpoints for:
 """
 
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query, Request
 from sqlalchemy.orm import Session
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from schemas.scan import (
     ScanCreate,
@@ -29,12 +31,20 @@ from schemas.common import (
 from services.scan_service import ScanService
 from utils.database import get_db
 from utils.auth_middleware import get_current_user
+from utils.validators import (
+    validate_coordinates,
+    validate_image_file,
+    sanitize_string
+)
+from utils.exceptions import ValidationError
 from models import User
 from config import settings
 import logging
 
 logger = logging.getLogger(__name__)
 
+# Initialize rate limiter for scan endpoints
+limiter = Limiter(key_func=get_remote_address)
 
 # Create router
 router = APIRouter(
@@ -49,9 +59,12 @@ router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Create a new scan",
     description="Upload leaf image, run ML prediction, and create scan record. "
-                "This is the complete diagnostic workflow."
+                "This is the complete diagnostic workflow. "
+                "Rate limit: 10 requests per minute per IP."
 )
+@limiter.limit("10/minute")  # Phase 13.2: Stricter limit for resource-intensive scan creation
 async def create_scan(
+    request: Request,
     field_id: str = Form(..., description="Field UUID"),
     image: UploadFile = File(..., description="Leaf image (JPEG/PNG)"),
     latitude: Optional[float] = Form(None, description="GPS latitude"),
@@ -91,43 +104,26 @@ async def create_scan(
     - 413: Image too large (> 10MB)
     - 500: Upload or prediction failure
     """
-    try:
-        # Validate image size
-        file_size = 0
-        image_data = await image.read()
-        file_size = len(image_data)
-        
-        if file_size > settings.MAX_UPLOAD_SIZE:
-            raise HTTPException(
-                status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
-                detail=f"Image too large. Maximum size: {settings.MAX_UPLOAD_SIZE / (1024*1024)}MB"
-            )
-        
-        # Validate image format
-        allowed_extensions = ['.jpg', '.jpeg', '.png', '.webp']
-        file_extension = image.filename.split('.')[-1].lower()
-        if f'.{file_extension}' not in allowed_extensions:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Invalid file format. Allowed: {', '.join(allowed_extensions)}"
-            )
-        
-        # Create location if coordinates provided
-        location = None
-        if latitude is not None and longitude is not None:
-            # Validate coordinate ranges
-            if not -90 <= latitude <= 90:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Latitude must be between -90 and 90"
-                )
-            if not -180 <= longitude <= 180:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Longitude must be between -180 and 180"
-                )
-            
-            location = LocationPoint(lat=latitude, lng=longitude)
+    # Read image data
+    image_data = await image.read()
+    
+    # Validate image file (Phase 12.2 - Input Validation)
+    validate_image_file(
+        file_data=image_data,
+        filename=image.filename,
+        max_size_mb=settings.MAX_UPLOAD_SIZE // (1024 * 1024)
+    )
+    
+    # Validate and sanitize notes
+    if notes:
+        notes = sanitize_string(notes, max_length=500)
+    
+    # Create location if coordinates provided
+    location = None
+    if latitude is not None and longitude is not None:
+        # Validate coordinates (Phase 12.2 - Coordinate Validation)
+        validate_coordinates(latitude, longitude)
+        location = LocationPoint(lat=latitude, lng=longitude)
         
         # Create scan data object
         scan_data = ScanCreate(
@@ -374,3 +370,140 @@ async def get_scan_statistics(
     )
     
     return stats
+<<<<<<< HEAD
+
+
+# ============================================================================
+# PHASE 11: GEOSPATIAL QUERY ENDPOINT - NEARBY SCANS
+# ============================================================================
+
+@router.get(
+    "/nearby",
+    response_model=ScanListResponse,
+    summary="Find scans near location",
+    description="Find all scans within specified radius of GPS coordinates."
+)
+async def get_nearby_scans(
+    lat: float = Query(..., description="Center latitude", ge=-90, le=90),
+    lng: float = Query(..., description="Center longitude", ge=-180, le=180),
+    radius_meters: float = Query(1000, description="Search radius in meters", gt=0, le=50000),
+    field_id: Optional[str] = Query(None, description="Filter by field ID"),
+    deficiency: Optional[str] = Query(None, description="Filter by deficiency type"),
+    severity: Optional[str] = Query(None, description="Filter by severity level"),
+    limit: int = Query(20, ge=1, le=100, description="Max results to return"),
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+):
+    """
+    Find scans within a radius of given GPS coordinates.
+    
+    **Query Parameters**:
+    - **lat**: Center latitude (-90 to 90) [REQUIRED]
+    - **lng**: Center longitude (-180 to 180) [REQUIRED]
+    - **radius_meters**: Search radius in meters (default: 1000m, max: 50km)
+    - **field_id**: Optional field ID filter
+    - **deficiency**: Optional deficiency type filter
+    - **severity**: Optional severity level filter
+    - **limit**: Maximum results (1-100, default: 20)
+    
+    **Returns**:
+    - List of scans ordered by distance from center point
+    - Each scan includes distance_meters field
+    - Filtered by user ownership
+    
+    **Use Cases**:
+    - Find scans near a specific problem area
+    - Analyze deficiency patterns in a region
+    - Map disease spread or nutrient deficiency clusters
+    - Field health monitoring by location
+    """
+    # Import geospatial utility
+    from utils.geospatial import find_nearby_points
+    from models.scan import Scan
+    
+    # Find nearby scan IDs using spatial query
+    nearby_results = find_nearby_points(
+        db=db,
+        lat=lat,
+        lng=lng,
+        radius_meters=radius_meters,
+        table='scans'
+    )
+    
+    # Extract scan IDs
+    nearby_scan_ids = [str(row[0]) for row in nearby_results]
+    
+    if not nearby_scan_ids:
+        return ScanListResponse(
+            scans=[],
+            total=0,
+            page=1,
+            per_page=limit,
+            pages=0
+        )
+    
+    # Build filter for ScanService
+    from models.scan import Scan
+    from sqlalchemy import and_
+    
+    # Base query: user's scans that are nearby
+    filters = [
+        Scan.user_id == current_user.id,
+        Scan.id.in_(nearby_scan_ids),
+        Scan.deleted_at.is_(None)
+    ]
+    
+    # Add optional filters
+    if field_id:
+        filters.append(Scan.field_id == field_id)
+    if deficiency:
+        filters.append(Scan.predicted_deficiency == deficiency)
+    if severity:
+        filters.append(Scan.severity == severity)
+    
+    # Query scans
+    query = db.query(Scan).filter(and_(*filters))
+    
+    # Order by distance (match order from spatial query)
+    scan_id_to_distance = {str(row[0]): row[1] for row in nearby_results}
+    scans = query.all()
+    
+    # Sort by distance and limit
+    scans.sort(key=lambda s: scan_id_to_distance.get(str(s.id), float('inf')))
+    scans = scans[:limit]
+    
+    # Convert to response format
+    from schemas.scan import ScanListItem
+    
+    scan_items = []
+    for scan in scans:
+        distance = scan_id_to_distance.get(str(scan.id), 0)
+        
+        scan_item = ScanListItem(
+            id=str(scan.id),
+            field_id=str(scan.field_id),
+            field_name=scan.field.name if scan.field else None,
+            image_url=scan.image_url,
+            thumbnail_url=scan.thumbnail_url,
+            predicted_deficiency=scan.predicted_deficiency,
+            confidence_score=scan.confidence_score,
+            severity=scan.severity,
+            location=LocationPoint(
+                latitude=scan.location_lat,
+                longitude=scan.location_lng
+            ) if scan.location_lat and scan.location_lng else None,
+            notes=scan.notes,
+            created_at=scan.created_at,
+            distance_meters=round(distance, 2)  # Include distance
+        )
+        scan_items.append(scan_item)
+    
+    return ScanListResponse(
+        scans=scan_items,
+        total=len(scan_items),
+        page=1,
+        per_page=limit,
+        pages=1
+    )
+=======
+>>>>>>> main
