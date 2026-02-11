@@ -1,0 +1,13 @@
+# Trained models will be stored here
+
+## Model Files
+
+After training, save your models here:
+- `nutriplot_model_v1.h5` - Main Keras model
+- `nutriplot_model_v1.tflite` - TensorFlow Lite (optional)
+- `model_info.json` - Model metadata
+
+## .gitignore
+
+Large model files (>100MB) should use Git LFS or be excluded from Git.
+Add to `.gitignore` if files are too large.

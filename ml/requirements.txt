@@ -1,0 +1,31 @@
+# ML-Specific Dependencies for Local Development
+# Use this for local model inference and testing
+
+# Core ML
+tensorflow==2.17.0
+numpy==1.26.4
+
+# Image Processing
+pillow==11.0.0
+
+# Data Science
+pandas==2.2.0
+matplotlib==3.8.0
+seaborn==0.13.0
+
+# Model Evaluation
+scikit-learn==1.4.0
+
+# Jupyter (optional for local notebooks)
+jupyter==1.0.0
+notebook==7.0.0
+
+# Progress bars
+tqdm==4.66.0
+
+# For Colab notebook (install in Colab, not locally):
+# These are pre-installed in Colab:
+# - tensorflow
+# - numpy
+# - matplotlib
+# - scikit-learn
