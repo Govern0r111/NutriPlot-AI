@@ -10,8 +10,10 @@ This module provides REST API endpoints for:
 """
 
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query
+from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query, Request
 from sqlalchemy.orm import Session
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 
 from schemas.scan import (
     ScanCreate,
@@ -41,6 +43,8 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+# Initialize rate limiter for scan endpoints
+limiter = Limiter(key_func=get_remote_address)
 
 # Create router
 router = APIRouter(
@@ -55,9 +59,12 @@ router = APIRouter(
     status_code=status.HTTP_201_CREATED,
     summary="Create a new scan",
     description="Upload leaf image, run ML prediction, and create scan record. "
-                "This is the complete diagnostic workflow."
+                "This is the complete diagnostic workflow. "
+                "Rate limit: 10 requests per minute per IP."
 )
+@limiter.limit("10/minute")  # Phase 13.2: Stricter limit for resource-intensive scan creation
 async def create_scan(
+    request: Request,
     field_id: str = Form(..., description="Field UUID"),
     image: UploadFile = File(..., description="Leaf image (JPEG/PNG)"),
     latitude: Optional[float] = Form(None, description="GPS latitude"),

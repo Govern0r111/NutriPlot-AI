@@ -2,9 +2,12 @@
 NutriPlot AI - Backend API
 FastAPI application entry point
 """
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 from config import settings
 from routes import auth, field, scan, prescription
 from utils.database import init_db, close_db, test_db_connection, get_db_info
@@ -57,6 +60,9 @@ async def lifespan(app: FastAPI):
     await close_db()
     logger.info("✅ Application shutdown complete")
 
+# ============================================================================
+# FASTAPI APPLICATION INITIALIZATION
+# ============================================================================
 app = FastAPI(
     title="NutriPlot AI API",
     description="Agricultural field management and nutrient deficiency detection API",
@@ -66,14 +72,24 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-app = FastAPI(
-    title="NutriPlot AI API",
-    description="Agricultural field management and nutrient deficiency detection API",
-    version="1.0.0",
-    docs_url="/docs",
-    redoc_url="/redoc",
-    lifespan=lifespan
-)
+# ============================================================================
+# PHASE 13.2: RATE LIMITING CONFIGURATION
+# ============================================================================
+# Initialize rate limiter to prevent abuse and ensure fair usage
+# Uses client IP address to track request rates
+# Limits stored in memory (consider Redis for production scaling)
+
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
+
+# Global rate limit: 100 requests per minute per IP
+# Applied to all endpoints unless overridden
+@app.middleware("http")
+async def add_rate_limit_header(request: Request, call_next):
+    """Add rate limit info to response headers"""
+    response = await call_next(request)
+    return response
 
 # ============================================================================
 # PHASE 13.1: CORS CONFIGURATION

@@ -176,13 +176,14 @@ def validate_field_name(name: str, max_length: int = 100) -> str:
     return name
 
 
-def sanitize_string(text: str, max_length: Optional[int] = None) -> str:
+def sanitize_string(text: str, max_length: Optional[int] = None, allow_html: bool = False) -> str:
     """
-    Sanitize user input string
+    Sanitize user input string (Phase 13.3: Enhanced sanitization)
     
     Args:
         text: Input text
         max_length: Optional maximum length
+        allow_html: If False (default), strips all HTML tags
         
     Returns:
         Sanitized string
@@ -193,11 +194,30 @@ def sanitize_string(text: str, max_length: Optional[int] = None) -> str:
     # Strip leading/trailing whitespace
     text = text.strip()
     
-    # Remove null bytes
+    # Remove null bytes and other control characters (Phase 13.3)
     text = text.replace('\x00', '')
+    text = re.sub(r'[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]', '', text)
     
-    # Strip HTML tags (basic sanitization)
-    text = re.sub(r'<[^>]*>', '', text)
+    # Strip HTML tags unless explicitly allowed (Phase 13.3: XSS prevention)
+    if not allow_html:
+        # Remove script tags and content
+        text = re.sub(r'<script[^>]*>.*?</script>', '', text, flags=re.IGNORECASE | re.DOTALL)
+        # Remove style tags and content
+        text = re.sub(r'<style[^>]*>.*?</style>', '', text, flags=re.IGNORECASE | re.DOTALL)
+        # Remove all other HTML tags
+        text = re.sub(r'<[^>]*>', '', text)
+        # Decode HTML entities
+        text = text.replace('&lt;', '<').replace('&gt;', '>').replace('&amp;', '&')
+        text = text.replace('&quot;', '"').replace('&#39;', "'")
+    
+    # Remove potential SQL injection patterns (Phase 13.3)
+    dangerous_patterns = [
+        r'(\bOR\b.*?=.*?)|(\bAND\b.*?=.*?)',  # OR/AND injection
+        r'(;|\||&)\s*(DROP|DELETE|INSERT|UPDATE|CREATE|ALTER)\b',  # SQL commands
+        r'--|\#|\/\*|\*\/',  # SQL comments
+    ]
+    for pattern in dangerous_patterns:
+        text = re.sub(pattern, '', text, flags=re.IGNORECASE)
     
     # Normalize whitespace
     text = re.sub(r'\s+', ' ', text)
@@ -258,6 +278,30 @@ ALLOWED_IMAGE_MIMES = {'image/jpeg', 'image/png'}
 MAX_IMAGE_SIZE_MB = 10
 MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024
 
+# Magic numbers (file signatures) for image validation (Phase 13.3)
+IMAGE_MAGIC_NUMBERS = {
+    b'\xff\xd8\xff': 'jpeg',  # JPEG
+    b'\x89PNG\r\n\x1a\n': 'png',  # PNG
+}
+
+
+def validate_file_magic_number(file_data: bytes) -> Optional[str]:
+    """
+    Validate file using magic numbers (file signature) (Phase 13.3)
+    
+    This prevents malicious files with renamed extensions from passing validation.
+    
+    Args:
+        file_data: File content bytes
+        
+    Returns:
+        File type if valid image, None otherwise
+    """
+    for magic, file_type in IMAGE_MAGIC_NUMBERS.items():
+        if file_data.startswith(magic):
+            return file_type
+    return None
+
 
 def validate_image_file(
     file_data: bytes,
@@ -265,7 +309,7 @@ def validate_image_file(
     max_size_mb: int = MAX_IMAGE_SIZE_MB
 ) -> Tuple[bytes, str]:
     """
-    Validate uploaded image file
+    Validate uploaded image file (Phase 13.3: Enhanced with magic number check)
     
     Args:
         file_data: File content bytes
@@ -298,6 +342,14 @@ def validate_image_file(
             }
         )
     
+    # Phase 13.3: Validate file using magic numbers (prevents renamed malicious files)
+    detected_type = validate_file_magic_number(file_data)
+    if not detected_type:
+        raise ValidationError(
+            "File is not a valid image. Only JPEG and PNG images are allowed.",
+            details={"hint": "File may have wrong extension or be corrupted"}
+        )
+    
     # Validate file extension
     file_ext = Path(filename).suffix.lower()
     
@@ -310,18 +362,25 @@ def validate_image_file(
             }
         )
     
-    # Validate actual image content (not just extension)
+    # Validate actual image content (not just extension and magic number)
     try:
         image = Image.open(io.BytesIO(file_data))
         
         # Verify it's actually an image
         image.verify()
         
-        # Check format
+        # Check format matches detected type (Phase 13.3: Double verification)
         if image.format.lower() not in ['jpeg', 'png']:
             raise ValidationError(
                 f"Invalid image format: {image.format}. Only JPEG and PNG supported.",
                 details={"format": image.format}
+            )
+        
+        # Verify format matches magic number detection
+        if detected_type == 'jpeg' and image.format.lower() != 'jpeg':
+            raise ValidationError(
+                f"File signature indicates JPEG but PIL detected {image.format}",
+                details={"magic_type": detected_type, "pil_format": image.format}
             )
         
         # Reopen for additional checks (verify() closes the file)
@@ -342,6 +401,14 @@ def validate_image_file(
                 details={"width": width, "height": height, "max": 10000}
             )
         
+        # Phase 13.3: Additional security - check for embedded scripts or suspicious data
+        # Reject images with excessive metadata that might contain exploits
+        if hasattr(image, 'info') and len(str(image.info)) > 10000:
+            raise ValidationError(
+                "Image contains excessive metadata and may be malicious",
+                details={"metadata_size": len(str(image.info))}
+            )
+        
     except ValidationError:
         raise  # Re-raise our validation errors
     except Exception as e:
@@ -350,7 +417,7 @@ def validate_image_file(
             details={"error": str(e)}
         )
     
-    return file_data, filename
+    return file_data, validate_filename(filename)
 
 
 def validate_filename(filename: str) -> str:
