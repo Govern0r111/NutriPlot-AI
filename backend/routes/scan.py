@@ -123,12 +123,7 @@ async def create_scan(
     if latitude is not None and longitude is not None:
         # Validate coordinates (Phase 12.2 - Coordinate Validation)
         validate_coordinates(latitude, longitude)
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail="Longitude must be between -180 and 180"
-                )
-            
-            location = LocationPoint(lat=latitude, lng=longitude)
+        location = LocationPoint(lat=latitude, lng=longitude)
         
         # Create scan data object
         scan_data = ScanCreate(
@@ -375,6 +370,7 @@ async def get_scan_statistics(
     )
     
     return stats
+<<<<<<< HEAD
 
 
 # ============================================================================
@@ -509,3 +505,5 @@ async def get_nearby_scans(
         per_page=limit,
         pages=1
     )
+=======
+>>>>>>> main

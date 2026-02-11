@@ -101,8 +101,6 @@ async def create_field(
     response_data = FieldService.field_to_response(field)
     
     return FieldResponse(**response_data)
-            detail=f"Failed to create field: {str(e)}"
-        )
 
 
 @router.get(
@@ -336,6 +334,7 @@ async def get_field_statistics(
     )
     
     return stats
+<<<<<<< HEAD
 
 
 # ============================================================================
@@ -492,3 +491,5 @@ async def get_nearby_fields(
             fields.append(field)
     
     return fields
+=======
+>>>>>>> main
