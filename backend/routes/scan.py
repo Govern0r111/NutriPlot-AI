@@ -370,7 +370,6 @@ async def get_scan_statistics(
     )
     
     return stats
-<<<<<<< HEAD
 
 
 # ============================================================================
@@ -505,5 +504,3 @@ async def get_nearby_scans(
         per_page=limit,
         pages=1
     )
-=======
->>>>>>> main

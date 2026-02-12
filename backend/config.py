@@ -86,7 +86,7 @@ class Settings(BaseSettings):
     ENABLE_DB_LOGGING: bool = False  # Can be verbose, enable for debugging
     ENABLE_PERFORMANCE_LOGGING: bool = True
     
-  # Monitoring Configuration (Phase 16.2)
+    # Monitoring Configuration (Phase 16.2)
     SENTRY_DSN: str = ""  # Sentry error tracking DSN
     SENTRY_ENVIRONMENT: str = "development"  # development, staging, production
     SENTRY_TRACES_SAMPLE_RATE: float = 0.1  # 10% of transactions
