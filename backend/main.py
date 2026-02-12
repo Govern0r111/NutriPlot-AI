@@ -371,7 +371,7 @@ if settings.ENABLE_COMPRESSION:
         GzipMiddleware,
         minimum_size=settings.COMPRESSION_MINIMUM_SIZE
     )
-    logger.info("Response compression enabled (minimum size: {settings.COMPRESSION_MINIMUM_SIZE} bytes)")
+    logger.info(f"Response compression enabled (minimum size: {settings.COMPRESSION_MINIMUM_SIZE} bytes)")
 
 # Register global exception handlers (Phase 12.1)
 register_exception_handlers(app)
