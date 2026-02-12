@@ -76,6 +76,42 @@ class Settings(BaseSettings):
             return [ext.strip() for ext in self.ALLOWED_EXTENSIONS.split(",") if ext.strip()]
         return [".jpg", ".jpeg", ".png"]
     
+    # Logging Configuration (Phase 16.1)
+    LOG_LEVEL: str = "INFO"  # DEBUG, INFO, WARNING, ERROR, CRITICAL
+    LOG_FORMAT: str = "json"  # json or text
+    LOG_FILE: str = "logs/nutriplot.log"
+    LOG_MAX_BYTES: int = 10 * 1024 * 1024  # 10MB
+    LOG_BACKUP_COUNT: int = 5
+    ENABLE_REQUEST_LOGGING: bool = True
+    ENABLE_DB_LOGGING: bool = False  # Can be verbose, enable for debugging
+    ENABLE_PERFORMANCE_LOGGING: bool = True
+    
+  # Monitoring Configuration (Phase 16.2)
+    SENTRY_DSN: str = ""  # Sentry error tracking DSN
+    SENTRY_ENVIRONMENT: str = "development"  # development, staging, production
+    SENTRY_TRACES_SAMPLE_RATE: float = 0.1  # 10% of transactions
+    ENABLE_SENTRY: bool = False
+    
+    # Performance Monitoring
+    SLOW_QUERY_THRESHOLD: float = 1.0  # Log queries slower than 1 second
+    SLOW_REQUEST_THRESHOLD: float = 2.0  # Log requests slower than 2 seconds
+    
+    # Database Connection Pooling (Phase 18.1)
+    DB_POOL_SIZE: int = 20  # Maximum number of connections in the pool
+    DB_MAX_OVERFLOW: int = 10  # Maximum overflow connections beyond pool_size
+    DB_POOL_TIMEOUT: int = 30  # Timeout in seconds to get connection from pool
+    DB_POOL_RECYCLE: int = 3600  # Recycle connections after this many seconds
+    DB_POOL_PRE_PING: bool = True  # Test connections before using
+    
+    # Caching Configuration (Phase 18.1)
+    ENABLE_CACHING: bool = True  # Enable response caching
+    CACHE_DEFAULT_TTL: int = 300  # Default cache TTL in seconds (5 minutes)
+    CACHE_GEOJSON_TTL: int = 600  # GeoJSON cache TTL (10 minutes)
+    
+    # Response Compression (Phase 18.2)
+    ENABLE_COMPRESSION: bool = True  # Enable gzip compression
+    COMPRESSION_MINIMUM_SIZE: int = 1000  # Minimum response size to compress (bytes)
+    
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
