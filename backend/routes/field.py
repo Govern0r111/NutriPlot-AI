@@ -334,7 +334,6 @@ async def get_field_statistics(
     )
     
     return stats
-<<<<<<< HEAD
 
 
 # ============================================================================
@@ -491,5 +490,3 @@ async def get_nearby_fields(
             fields.append(field)
     
     return fields
-=======
->>>>>>> main

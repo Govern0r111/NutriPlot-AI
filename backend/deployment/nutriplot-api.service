@@ -1,0 +1,118 @@
+# ============================================================
+# NutriPlot AI API - Systemd Service Configuration
+# ============================================================
+#
+# This systemd service file runs the NutriPlot AI backend API
+# as a system service with automatic restart and logging.
+#
+# Installation:
+# 1. Copy this file to /etc/systemd/system/nutriplot-api.service
+# 2. Update paths and user/group to match your installation
+# 3. Reload systemd: sudo systemctl daemon-reload
+# 4. Enable service: sudo systemctl enable nutriplot-api
+# 5. Start service: sudo systemctl start nutriplot-api
+# 6. Check status: sudo systemctl status nutriplot-api
+#
+# ============================================================
+
+[Unit]
+Description=NutriPlot AI Backend API
+Documentation=https://github.com/yourusername/nutriplot-ai
+After=network.target postgresql.service
+Wants=postgresql.service
+
+[Service]
+Type=exec
+User=nutriplot
+Group=nutriplot
+WorkingDirectory=/var/www/nutriplot-backend
+
+# Environment
+Environment="PATH=/var/www/nutriplot-backend/venv/bin:/usr/local/bin:/usr/bin:/bin"
+EnvironmentFile=/var/www/nutriplot-backend/.env.production
+
+# Start command (using start.py with production mode)
+ExecStart=/var/www/nutriplot-backend/venv/bin/python /var/www/nutriplot-backend/start.py --env production --workers 4
+
+# Alternative: Direct uvicorn command
+# ExecStart=/var/www/nutriplot-backend/venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000 --workers 4
+
+# Restart policy
+Restart=always
+RestartSec=10
+StartLimitInterval=5min
+StartLimitBurst=3
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/www/nutriplot-backend/logs
+
+# Resource limits
+LimitNOFILE=65536
+TimeoutStartSec=60
+TimeoutStopSec=60
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nutriplot-api
+
+[Install]
+WantedBy=multi-user.target
+
+# ============================================================
+# Usage Commands:
+# ============================================================
+#
+# Start service:
+#   sudo systemctl start nutriplot-api
+#
+# Stop service:
+#   sudo systemctl stop nutriplot-api
+#
+# Restart service:
+#   sudo systemctl restart nutriplot-api
+#
+# Enable auto-start on boot:
+#   sudo systemctl enable nutriplot-api
+#
+# Disable auto-start:
+#   sudo systemctl disable nutriplot-api
+#
+# Check status:
+#   sudo systemctl status nutriplot-api
+#
+# View logs:
+#   sudo journalctl -u nutriplot-api -f
+#   sudo journalctl -u nutriplot-api --since "1 hour ago"
+#
+# Reload after editing this file:
+#   sudo systemctl daemon-reload
+#
+# ============================================================
+# Setup Instructions:
+# ============================================================
+#
+# 1. Create user and group:
+#    sudo useradd -r -s /bin/false nutriplot
+#    sudo groupadd nutriplot
+#
+# 2. Set directory ownership:
+#    sudo chown -R nutriplot:nutriplot /var/www/nutriplot-backend
+#    sudo chmod -R 755 /var/www/nutriplot-backend
+#
+# 3. Secure environment file:
+#    sudo chown nutriplot:nutriplot /var/www/nutriplot-backend/.env.production
+#    sudo chmod 600 /var/www/nutriplot-backend/.env.production
+#
+# 4. Create logs directory:
+#    sudo mkdir -p /var/www/nutriplot-backend/logs
+#    sudo chown nutriplot:nutriplot /var/www/nutriplot-backend/logs
+#
+# 5. Test manually first:
+#    sudo -u nutriplot /var/www/nutriplot-backend/venv/bin/python start.py --env production
+#
+# ============================================================

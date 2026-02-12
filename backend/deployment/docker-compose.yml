@@ -1,0 +1,221 @@
+# ============================================================
+# NutriPlot AI - Docker Deployment Configuration
+# ============================================================
+#
+# This Docker Compose file defines the complete NutriPlot AI stack:
+# - Backend API (FastAPI)
+# - PostgreSQL database with PostGIS
+# - Optional: Nginx reverse proxy
+# - Optional: Redis cache
+#
+# Usage:
+#   Development: docker-compose up
+#   Production:  docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+#   Rebuild:     docker-compose build
+#   Stop:        docker-compose down
+#   Logs:        docker-compose logs -f api
+#
+# ============================================================
+
+version: '3.8'
+
+services:
+  # PostgreSQL database with PostGIS extension
+  db:
+    image: postgis/postgis:15-3.3
+    container_name: nutriplot-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: nutriplot_prod
+      POSTGRES_USER: nutriplot_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-change_this_password}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./deployment/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nutriplot_user -d nutriplot_prod"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - nutriplot-network
+
+  # NutriPlot AI Backend API
+  api:
+    build:
+      context: .
+      dockerfile: deployment/Dockerfile
+      args:
+        PYTHON_VERSION: 3.11
+    container_name: nutriplot-api
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Database
+      DATABASE_URL: postgresql://nutriplot_user:${DB_PASSWORD:-change_this_password}@db:5432/nutriplot_prod
+      
+      # Application
+      DEBUG: "False"
+      HOST: "0.0.0.0"
+      PORT: "8000"
+      WORKERS: "4"
+      
+      # JWT
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-generate_secure_key_here}
+      JWT_ALGORITHM: HS256
+      JWT_EXPIRATION_HOURS: "24"
+      
+      # Supabase (mount as secrets or use .env)
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_KEY: ${SUPABASE_KEY}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_KEY}
+      
+      # CORS
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000}
+      
+      # Logging
+      LOG_LEVEL: WARNING
+      LOG_FORMAT: json
+      ENABLE_REQUEST_LOGGING: "True"
+      ENABLE_PERFORMANCE_LOGGING: "True"
+      
+      # Monitoring
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: production
+      ENABLE_SENTRY: ${ENABLE_SENTRY:-False}
+      
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./logs:/app/logs
+      - ./models:/app/models:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - nutriplot-network
+
+  # Nginx reverse proxy (optional, for production)
+  # nginx:
+  #   image: nginx:alpine
+  #   container_name: nutriplot-nginx
+  #   restart: unless-stopped
+  #   depends_on:
+  #     - api
+  #   ports:
+  #     - "80:80"
+  #     - "443:443"
+  #   volumes:
+  #     - ./deployment/nginx.conf:/etc/nginx/nginx.conf:ro
+  #     - ./deployment/ssl:/etc/nginx/ssl:ro
+  #   networks:
+  #     - nutriplot-network
+
+  # Redis cache (optional, for session/rate limiting)
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: nutriplot-redis
+  #   restart: unless-stopped
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - redis_data:/data
+  #   command: redis-server --appendonly yes
+  #   healthcheck:
+  #     test: ["CMD", "redis-cli", "ping"]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 5
+  #   networks:
+  #     - nutriplot-network
+
+networks:
+  nutriplot-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+    driver: local
+  # redis_data:
+  #   driver: local
+
+# ============================================================
+# Environment Variables (.env file):
+# ============================================================
+#
+# Create a .env file in the same directory with:
+#
+# DB_PASSWORD=your_secure_database_password
+# JWT_SECRET_KEY=your_secure_jwt_secret_64_chars_minimum
+# SUPABASE_URL=https://your-project.supabase.co
+# SUPABASE_KEY=your_supabase_anon_key
+# SUPABASE_SERVICE_KEY=your_supabase_service_key
+# CORS_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
+# SENTRY_DSN=https://xxx@xxx.ingest.sentry.io/xxx
+# ENABLE_SENTRY=True
+#
+# ============================================================
+# Production Deployment:
+# ============================================================
+#
+# 1. Create .env file with production values
+#
+# 2. Build and start containers:
+#    docker-compose up -d --build
+#
+# 3. Run database migrations:
+#    docker-compose exec api alembic upgrade head
+#
+# 4. Check logs:
+#    docker-compose logs -f api
+#
+# 5. Check health:
+#    curl http://localhost:8000/api/v1/health
+#
+# 6. Access API:
+#    http://localhost:8000/docs
+#
+# ============================================================
+# Useful Commands:
+# ============================================================
+#
+# Start services:
+#   docker-compose up -d
+#
+# Stop services:
+#   docker-compose down
+#
+# Rebuild API:
+#   docker-compose build api
+#   docker-compose up -d api
+#
+# View logs:
+#   docker-compose logs -f
+#   docker-compose logs -f api
+#
+# Execute commands in container:
+#   docker-compose exec api python manage.py
+#   docker-compose exec api alembic upgrade head
+#   docker-compose exec db psql -U nutriplot_user -d nutriplot_prod
+#
+# Backup database:
+#   docker-compose exec db pg_dump -U nutriplot_user nutriplot_prod > backup.sql
+#
+# Restore database:
+#   docker-compose exec -T db psql -U nutriplot_user nutriplot_prod < backup.sql
+#
+# Scale API workers:
+#   docker-compose up -d --scale api=3
+#
+# Remove volumes (WARNING: deletes data):
+#   docker-compose down -v
+#
+# ============================================================
