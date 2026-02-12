@@ -15,11 +15,11 @@ logger = logging.getLogger(__name__)
 engine = create_engine(
     settings.DATABASE_URL,
     poolclass=QueuePool,
-    pool_size=5,  # Maximum number of connections to maintain
-    max_overflow=10,  # Maximum overflow connections beyond pool_size
-    pool_timeout=30,  # Timeout in seconds for getting a connection
-    pool_recycle=3600,  # Recycle connections after 1 hour
-    pool_pre_ping=True,  # Verify connections before using
+    pool_size=settings.DB_POOL_SIZE,  # Maximum number of connections to maintain
+    max_overflow=settings.DB_MAX_OVERFLOW,  # Maximum overflow connections beyond pool_size
+    pool_timeout=settings.DB_POOL_TIMEOUT,  # Timeout in seconds for getting a connection
+    pool_recycle=settings.DB_POOL_RECYCLE,  # Recycle connections after 1 hour
+    pool_pre_ping=settings.DB_POOL_PRE_PING,  # Verify connections before using
     echo=settings.DEBUG,  # Log all SQL statements in debug mode
 )
 
