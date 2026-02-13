@@ -1,0 +1,54 @@
+PROMPT FOR BACKEND TEAM:
+
+---
+
+Hey Backend Team! 👋
+
+We need to deploy our NutriPlot AI backend to Render.com (it's free!). Here's what you need to do:
+
+**📋 Task:** Deploy FastAPI backend to Render.com free tier
+
+**⏱️ Time:** 10-15 minutes
+
+**📖 Full Instructions:** See `backend/DEPLOY_TO_RENDER.md` for detailed step-by-step guide
+
+**Quick Overview:**
+
+1️⃣ **Sign up**: Go to render.com, sign up with GitHub
+
+2️⃣ **Create Web Service**: 
+   - Click "New +" → "Web Service"
+   - Connect our GitHub repo
+   - Root directory: `backend`
+   - Build command: `pip install -r requirements.txt`
+   - Start command: `uvicorn main:app --host 0.0.0.0 --port $PORT`
+
+3️⃣ **Add Environment Variables** (copy from our .env file):
+   - DATABASE_URL (from Supabase)
+   - SUPABASE_URL
+   - SUPABASE_KEY
+   - JWT_SECRET_KEY
+   - CORS_ORIGINS
+   - All other config from .env
+
+4️⃣ **Deploy**: Click "Create Web Service" and wait ~5 minutes
+
+5️⃣ **Share**: Once deployed, share the URL (will be like: https://nutriplot-backend.onrender.com)
+
+**❗ Important Notes:**
+- Make sure `.env` is in `.gitignore` (never commit secrets!)
+- Set `DEBUG = False` for production
+- Free tier sleeps after 15 min (30s cold start is normal)
+- Auto-deploys on every git push (CI/CD built-in!)
+
+**🆘 Need Help?**
+Full detailed guide with troubleshooting: `backend/DEPLOY_TO_RENDER.md`
+
+**✅ After Deployment:**
+Send the deployed URL to the frontend team so they can update their API endpoint.
+
+Let me know when it's deployed! 🚀
+
+---
+
+Copy the text above and send it to your backend team!
