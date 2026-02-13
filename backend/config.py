@@ -61,8 +61,8 @@ class Settings(BaseSettings):
     STORAGE_BUCKET_THUMBNAILS: str = "leaf-thumbnails"
     
     # ML Model Configuration
-    MODEL_PATH: str = "./models/nutriplot_model.h5"
-    MODEL_VERSION: str = "1.0.0"
+    MODEL_PATH: str = "./models/nutriplot_model_v1.h5"
+    MODEL_VERSION: str = "v1.0"
     CONFIDENCE_THRESHOLD: float = 0.7
     
     # File Upload Configuration
