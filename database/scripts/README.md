@@ -152,6 +152,45 @@ Exit codes:
 - `1`: Warnings detected
 - `2`: Errors detected
 
+#### `weekly_maintenance.py`
+Comprehensive weekly maintenance checker (automated operations dashboard).
+
+```bash
+# Run full weekly maintenance check
+python scripts/weekly_maintenance.py
+
+# Save report to specific location
+python scripts/weekly_maintenance.py --output reports/weekly_20260213.json
+```
+
+Monitors:
+- **Slow Queries**: Analyzes pg_stat_statements for queries >100ms average
+- **Database Growth**: Tracks total size and table/index growth trends
+- **Schema Changes**: Reviews recent Alembic migration history
+- **Backup Status**: Verifies backup recency and availability
+- **Storage Usage**: Estimates storage from scan counts
+- **Query Performance**: Reviews benchmark results age and metrics
+- **Connection Pool**: Monitors connection utilization
+
+Features:
+- Automated weekly health checks (all-in-one)
+- JSON report generation with warnings and recommendations
+- Color-coded console output
+- Configurable thresholds for alerts
+- Tracks trends over time
+
+Output:
+- Console summary with visual indicators (✓ ⚠️ ✗)
+- JSON report: `database/data/maintenance_report_YYYYMMDD_HHMMSS.json`
+- Actionable recommendations
+
+See [MAINTENANCE_OPERATIONS.md](../MAINTENANCE_OPERATIONS.md) for full maintenance schedule and procedures.
+
+Exit codes:
+- `0`: All checks passed, no warnings
+- `1`: Warnings detected (review recommended)
+- `2`: Errors detected (action required)
+
 ### Backup & Recovery
 
 #### `backup.py`
@@ -228,13 +267,17 @@ python scripts/monitor.py --alert
 
 ### Weekly
 ```bash
-# Health check
+# Comprehensive maintenance check (recommended - all-in-one)
+python scripts/weekly_maintenance.py
+
+# Or individual checks:
+# - Health check
 python scripts/monitor.py
 
-# Bloat check
+# - Bloat check
 python scripts/maintenance.py --bloat
 
-# Manual backup
+# - Manual backup
 python scripts/backup.py --output backups/weekly/
 ```
 
