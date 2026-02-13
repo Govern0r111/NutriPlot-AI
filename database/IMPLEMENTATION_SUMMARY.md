@@ -24,20 +24,22 @@ The NutriPlot database infrastructure is now **complete and production-ready**, 
 
 ## ✅ Completed Phases (Summary)
 
-### Core Database Infrastructure (Phases 1-13) ✅
+### Core Database Infrastructure (Phases 1-14) ✅
 - PostgreSQL 14+ with PostGIS 3.3 on Supabase
 - Complete schema (fields, scans with spatial support)
 - Row-Level Security (8 policies)
 - Storage integration (leaf-scans, thumbnails)
 - Alembic migrations (2 migrations)
 - Comprehensive documentation
+- Security hardening (14/15 checks passing)
 
-### Security Hardening (Phase 14) ✅
-- **SECURITY.md** (1,336 lines) - Complete security guide
-- **security_audit.py** - Automated verification (14/15 checks passing)
-- Access control documented (3 credential types)
-- SQL injection prevention patterns
-- Encryption verified (AES-256 at rest, SSL/TLS in transit)
+### Data Migration and Import (Phase 15) ✅
+- **import_data.py** - Bulk import from CSV/JSON files
+- **export_data.py** - Export to CSV/JSON/GeoJSON
+- **DATA_MIGRATION.md** - Complete migration guide
+- Validation and error handling
+- Batch processing (50-5000 records)
+- Sample data files for testing
 
 ### Database Maintenance (Phase 16) ✅
 - **MAINTENANCE.md** - Complete maintenance guide
@@ -60,6 +62,11 @@ The NutriPlot database infrastructure is now **complete and production-ready**, 
 ## 🛠️ Available Scripts
 
 ```bash
+# Data Import/Export
+python scripts/import_data.py --type fields --file data.csv --user-id UUID
+python scripts/import_data.py --type fields --file data.csv --user-id UUID --dry-run
+python scripts/export_data.py --type fields --format geojson --output fields.geojson
+
 # Health Monitoring
 python scripts/monitor.py                    # Full health report
 python scripts/monitor.py --brief            # Brief summary

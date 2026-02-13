@@ -33,6 +33,51 @@ Shows:
 - Severity breakdown
 - Date range coverage
 
+#### `import_data.py`
+Bulk import fields and scans from CSV or JSON files.
+
+```bash
+# Import fields (dry-run)
+python scripts/import_data.py --type fields --file data/fields.csv --user-id UUID --dry-run
+
+# Import fields (live)
+python scripts/import_data.py --type fields --file data/fields.json --user-id UUID
+
+# Import scans with batch processing
+python scripts/import_data.py --type scans --file data/scans.csv --user-id UUID --batch-size 500
+```
+
+Features:
+- CSV and JSON format support
+- GeoJSON geometry support
+- Validation before import
+- Dry-run mode
+- Configurable batch sizes (50-5000)
+- Error reporting
+
+#### `export_data.py`
+Export database data to CSV, JSON, or GeoJSON files.
+
+```bash
+# Export fields to CSV
+python scripts/export_data.py --type fields --format csv --output fields.csv
+
+# Export fields to GeoJSON
+python scripts/export_data.py --type fields --format geojson --output fields.geojson
+
+# Export scans for specific user
+python scripts/export_data.py --type scans --format json --user-id UUID --output scans.json
+
+# Export scans for specific field
+python scripts/export_data.py --type scans --format csv --field-id UUID --output field_scans.csv
+```
+
+Features:
+- Multiple format support (CSV, JSON, GeoJSON)
+- Filter by user or field
+- Spatial data export
+- Automatic format conversion
+
 ### Maintenance & Operations
 
 #### `maintenance.py`
