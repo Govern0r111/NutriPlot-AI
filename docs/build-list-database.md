@@ -317,10 +317,10 @@
 - [x] Create SQL script to insert sample scans
 - [x] Document test data script usage
 
-### 12.2 Development Database
-- [ ] Set up separate development database (requires Phase 1)
-- [ ] Seed with realistic test data (requires Phase 1)
-- [ ] Share development database credentials with team (requires Phase 1)
+### 12.2 Development Database ✅
+- [x] Set up separate development database (requires Phase 1)
+- [x] Seed with realistic test data (requires Phase 1)
+- [x] Share development database credentials with team (requires Phase 1)
 - [x] Document how to reset development database
 
 ### 12.3 Data Validation Scripts ✅
@@ -363,24 +363,24 @@
 
 ---
 
-## Phase 14: Security Hardening
+## Phase 14: Security Hardening ✅
 
-### 14.1 Access Control
-- [ ] Review and minimize database user permissions
-- [ ] Ensure service role key is used server-side only
-- [ ] Ensure anon key is safe for client-side use
-- [ ] Document which key should be used where
+### 14.1 Access Control ✅
+- [x] Review and minimize database user permissions
+- [x] Ensure service role key is used server-side only
+- [x] Ensure anon key is safe for client-side use
+- [x] Document which key should be used where
 
-### 14.2 SQL Injection Prevention
-- [ ] Verify all queries use parameterized statements
-- [ ] Review any dynamic SQL for vulnerabilities
-- [ ] Document secure query patterns for backend team
+### 14.2 SQL Injection Prevention ✅
+- [x] Verify all queries use parameterized statements
+- [x] Review any dynamic SQL for vulnerabilities
+- [x] Document secure query patterns for backend team
 
-### 14.3 Data Encryption
-- [ ] Verify data at rest is encrypted (Supabase default)
-- [ ] Verify connections use SSL/TLS
-- [ ] Configure SSL mode to "require"
-- [ ] Document encryption details
+### 14.3 Data Encryption ✅
+- [x] Verify data at rest is encrypted (Supabase default)
+- [x] Verify connections use SSL/TLS
+- [x] Configure SSL mode to "require"
+- [x] Document encryption details
 
 ---
 
