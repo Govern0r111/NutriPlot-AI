@@ -1,0 +1,15 @@
+# Database Requirements
+
+# Python packages for database operations
+alembic==1.13.1
+psycopg2-binary==2.9.9
+SQLAlchemy==2.0.25
+GeoAlchemy2==0.14.3
+python-dotenv==1.0.0
+
+# For async database operations (optional)
+asyncpg==0.29.0
+greenlet==3.0.3
+
+# Utility packages
+shapely==2.0.2
