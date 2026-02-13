@@ -480,6 +480,45 @@ python scripts/security_audit.py
 # (See DISASTER_RECOVERY.md - Security Breach section)
 ```
 
+## 🚀 Performance & Benchmarking
+
+#### `benchmark.py`
+Comprehensive database performance benchmarking tool.
+
+```bash
+# Run full benchmark suite (default: 10,000 fields, 100,000 scans)
+python scripts/benchmark.py
+
+# Custom dataset size
+python scripts/benchmark.py --fields 5000 --scans 50000
+
+# Generate test data only
+python scripts/benchmark.py --generate-only --fields 10000 --scans 100000
+
+# Skip data generation, use existing data
+python scripts/benchmark.py --skip-generation
+
+# Run specific benchmark category
+python scripts/benchmark.py --category queries
+python scripts/benchmark.py --category spatial
+python scripts/benchmark.py --category indexes
+```
+
+Features:
+- **Test Data Generation**: Creates large-scale datasets for realistic testing
+- **Query Benchmarks**: Tests 6 common query patterns (field lists, scans, aggregations)
+- **Spatial Benchmarks**: Tests PostGIS operations (distance, area, GeoJSON)
+- **Index Performance**: Validates B-tree and GIST index effectiveness
+- **Automated Analysis**: Generates optimization recommendations
+- **Results Export**: Saves JSON results with min/max/avg/median metrics
+
+Output:
+- Console summary with query performance metrics
+- JSON results file: `database/data/benchmark_results_YYYYMMDD_HHMMSS.json`
+- Performance recommendations and optimization suggestions
+
+See [PERFORMANCE_BENCHMARKING.md](../PERFORMANCE_BENCHMARKING.md) for detailed results and optimization guide.
+
 ---
 
 For questions or issues with these scripts, refer to the comprehensive guides in the `database/` directory or contact the database team.
