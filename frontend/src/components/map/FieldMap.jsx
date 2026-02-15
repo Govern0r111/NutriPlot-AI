@@ -14,24 +14,31 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png',
 });
 
-// Component to handle map centering on user location
+// Component to handle map centering on user location (optional)
 function LocationControl({ onLocationFound, onLocationError }) {
   const map = useMap();
 
   useEffect(() => {
-    map.locate({ setView: true, maxZoom: 16 });
+    // Try to get user location, but don't fail if unavailable
+    map.locate({ setView: false, maxZoom: 16, timeout: 5000 });
 
-    map.on('locationfound', (e) => {
+    const handleLocationFound = (e) => {
       onLocationFound(e.latlng);
-    });
+      map.setView(e.latlng, 16);
+    };
 
-    map.on('locationerror', (e) => {
+    const handleLocationError = (e) => {
+      // Silently fail - map will use default center
       onLocationError(e.message);
-    });
+      console.log('Location not available, using default center');
+    };
+
+    map.on('locationfound', handleLocationFound);
+    map.on('locationerror', handleLocationError);
 
     return () => {
-      map.off('locationfound');
-      map.off('locationerror');
+      map.off('locationfound', handleLocationFound);
+      map.off('locationerror', handleLocationError);
     };
   }, [map, onLocationFound, onLocationError]);
 
@@ -56,8 +63,9 @@ const FieldMap = ({
   };
 
   const handleLocationError = (error) => {
-    setLocationError('Unable to access location. Using default map center.');
-    console.error('Geolocation error:', error);
+    // Silently use default center - location is optional
+    console.log('Location unavailable, using default center:', error);
+    // Don't show error to user - location is optional
   };
 
   const calculateArea = (layer) => {
