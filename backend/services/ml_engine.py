@@ -6,15 +6,17 @@ This module handles all ML-related operations including:
 - Image preprocessing for inference
 - Nutrient deficiency prediction
 - Confidence scoring and thresholding
+- Error handling and monitoring (Phase 16)
 """
 
 import io
 import time
 import logging
+import hashlib
 from pathlib import Path
 from typing import Optional, Tuple, Dict, Any
 import numpy as np
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 
 # Retry logic for resilient inference
 from utils.retry import retry_ml_inference
@@ -33,7 +35,39 @@ except ImportError:
 
 from config import settings
 
+# Phase 16: Enhanced logging
 logger = logging.getLogger(__name__)
+
+
+# Custom ML exceptions for better error handling (Phase 16.1)
+class MLError(Exception):
+    """Base exception for ML-related errors"""
+    pass
+
+
+class ModelNotLoadedError(MLError):
+    """Raised when model is not loaded"""
+    pass
+
+
+class ImageProcessingError(MLError):
+    """Raised when image preprocessing fails"""
+    pass
+
+
+class InferenceError(MLError):
+    """Raised when model inference fails"""
+    pass
+
+
+class CorruptedImageError(ImageProcessingError):
+    """Raised when image file is corrupted or invalid"""
+    pass
+
+
+class InvalidImageDimensionsError(ImageProcessingError):
+    """Raised when image dimensions are invalid"""
+    pass
 
 
 # Deficiency class labels (UPDATED - matches trained model v1.0)
@@ -53,16 +87,45 @@ class MLEngine:
     INPUT_SHAPE = (224, 224, 3)
     CONFIDENCE_THRESHOLD = 0.7  # Minimum confidence for valid prediction
     
+    # Phase 16.3: Model deployment tracking
+    EXPECTED_MODEL_CHECKSUM = None  # Set this after training (MD5 hash)
+    MIN_INFERENCE_TIME_MS = 10  # Minimum expected inference time
+    MAX_INFERENCE_TIME_MS = 5000  # Maximum acceptable inference time
+    
     def __init__(self):
         """Initialize ML Engine"""
         self.model = None
         self.model_loaded = False
         self.model_version = settings.MODEL_VERSION
         self.model_path = settings.MODEL_PATH
+        self.model_checksum = None  # Phase 16.3
+        self.prediction_count = 0  # Phase 16.2: Track prediction count
+        self.total_inference_time = 0.0  # Phase 16.2: Track total inference time
+        
+    def _calculate_file_checksum(self, file_path: Path) -> str:
+        """
+        Calculate MD5 checksum of model file (Phase 16.3)
+        
+        Args:
+            file_path: Path to model file
+            
+        Returns:
+            MD5 checksum hex string
+        """
+        md5_hash = hashlib.md5()
+        try:
+            with open(file_path, "rb") as f:
+                # Read in chunks to handle large files
+                for chunk in iter(lambda: f.read(4096), b""):
+                    md5_hash.update(chunk)
+            return md5_hash.hexdigest()
+        except Exception as e:
+            logger.warning(f"⚠️  Could not calculate checksum: {e}")
+            return None
         
     def load_model(self) -> bool:
         """
-        Load TensorFlow/Keras model from file
+        Load TensorFlow/Keras model from file (Phase 16: Enhanced validation)
         
         This should be called once during application startup.
         
@@ -88,9 +151,33 @@ class MLEngine:
                 self._create_placeholder_model()
                 return True
             
+            # Phase 16.3: Calculate and verify model checksum
+            logger.info("🔐 Verifying model file integrity...")
+            self.model_checksum = self._calculate_file_checksum(model_file)
+            if self.model_checksum:
+                logger.info(f"   Model checksum: {self.model_checksum}")
+                
+                # Verify against expected checksum if set
+                if self.EXPECTED_MODEL_CHECKSUM:
+                    if self.model_checksum != self.EXPECTED_MODEL_CHECKSUM:
+                        logger.error(
+                            f"❌ Model checksum mismatch!\n"
+                            f"   Expected: {self.EXPECTED_MODEL_CHECKSUM}\n"
+                            f"   Got:      {self.model_checksum}\n"
+                            f"   Model file may be corrupted or incorrect version!"
+                        )
+                        return False
+                    logger.info("✅ Model checksum verified")
+            
             # Load model
             start_time = time.time()
-            self.model = keras.models.load_model(self.model_path)
+            try:
+                self.model = keras.models.load_model(self.model_path)
+            except Exception as e:
+                logger.error(f"❌ Failed to load model file: {str(e)}")
+                logger.error("   The model file may be corrupted or incompatible with current TensorFlow version.")
+                return False
+            
             load_time = time.time() - start_time
             
             # Verify model input shape
@@ -100,6 +187,7 @@ class MLEngine:
             logger.info(f"   - Output shape: {self.model.output_shape}")
             logger.info(f"   - Model version: {self.model_version}")
             logger.info(f"   - Classes: {len(DEFICIENCY_CLASSES)}")
+            logger.info(f"   - TensorFlow version: {tf.__version__}")
             
             # Verify input shape matches expectations
             expected_shape = (None, *self.INPUT_SHAPE)
@@ -108,12 +196,32 @@ class MLEngine:
                     f"⚠️  Model input shape {input_shape} differs from expected {expected_shape}"
                 )
             
+            # Phase 16.3: Perform warmup prediction to verify model works
+            logger.info("🔥 Warming up model with test prediction...")
+            try:
+                dummy_image = np.random.rand(1, *self.INPUT_SHAPE).astype(np.float32)
+                warmup_start = time.time()
+                _ = self.model.predict(dummy_image, verbose=0)
+                warmup_time_ms = int((time.time() - warmup_start) * 1000)
+                logger.info(f"✅ Warmup prediction successful ({warmup_time_ms}ms)")
+                
+                # Verify warmup time is reasonable
+                if warmup_time_ms > self.MAX_INFERENCE_TIME_MS:
+                    logger.warning(
+                        f"⚠️  Warmup inference time ({warmup_time_ms}ms) exceeds maximum "
+                        f"threshold ({self.MAX_INFERENCE_TIME_MS}ms). Performance may be degraded."
+                    )
+            except Exception as e:
+                logger.error(f"❌ Warmup prediction failed: {str(e)}")
+                logger.error("   Model may not be functional!")
+                return False
+            
             self.model_loaded = True
+            logger.info("🎉 ML Engine ready for predictions!")
             return True
             
         except Exception as e:
-            logger.error(f"❌ Failed to load model: {str(e)}")
-            logger.error("   Make sure the model file is a valid Keras/TensorFlow model")
+            logger.error(f"❌ Unexpected error loading model: {str(e)}", exc_info=True)
             return False
     
     def _create_placeholder_model(self):
@@ -160,7 +268,7 @@ class MLEngine:
     
     def preprocess_image(self, image_data: bytes) -> np.ndarray:
         """
-        Preprocess image for model inference
+        Preprocess image for model inference (Phase 16: Enhanced error handling)
         
         Steps:
         1. Decode image bytes to PIL Image
@@ -178,11 +286,44 @@ class MLEngine:
             Shape: (1, 224, 224, 3)
             
         Raises:
-            ValueError: If image cannot be decoded or processed
+            CorruptedImageError: If image cannot be decoded
+            InvalidImageDimensionsError: If image dimensions are invalid
+            ImageProcessingError: For other preprocessing errors
         """
         try:
+            # Phase 16.1: Validate input
+            if not image_data or len(image_data) == 0:
+                raise CorruptedImageError("Empty image data provided")
+            
+            # Log preprocessing start (Phase 16.2)
+            logger.debug(f"🖼️  Preprocessing image ({len(image_data)} bytes)")
+            
             # Step 1: Decode image bytes to PIL Image
-            img = Image.open(io.BytesIO(image_data))
+            try:
+                img = Image.open(io.BytesIO(image_data))
+            except UnidentifiedImageError:
+                raise CorruptedImageError(
+                    "Cannot identify image file. File may be corrupted or not a valid image format."
+                )
+            except Exception as e:
+                raise CorruptedImageError(f"Failed to decode image: {str(e)}")
+            
+            # Phase 16.1: Validate image dimensions
+            width, height = img.size
+            min_size = 50  # Minimum acceptable dimension
+            max_size = 10000  # Maximum acceptable dimension
+            
+            if width < min_size or height < min_size:
+                raise InvalidImageDimensionsError(
+                    f"Image too small: {width}x{height}. Minimum size: {min_size}x{min_size}"
+                )
+            
+            if width > max_size or height > max_size:
+                raise InvalidImageDimensionsError(
+                    f"Image too large: {width}x{height}. Maximum size: {max_size}x{max_size}"
+                )
+            
+            logger.debug(f"   Original size: {width}x{height}, mode: {img.mode}")
             
             # Step 2: Convert to RGB if needed
             if img.mode != 'RGB':
@@ -196,16 +337,22 @@ class MLEngine:
                     img = background
                 else:
                     img = img.convert('RGB')
+                logger.debug(f"   Converted to RGB from {img.mode}")
             
             # Step 3: Resize to model input size (224x224)
             img = img.resize(self.INPUT_SIZE, Image.Resampling.LANCZOS)
             
             # Step 4: Convert to NumPy array
-            img_array = np.array(img, dtype=np.float32)
+            try:
+                img_array = np.array(img, dtype=np.float32)
+            except MemoryError:
+                raise ImageProcessingError(
+                    "Out of memory while converting image to array. Image may be too large."
+                )
             
             # Verify shape
             if img_array.shape != self.INPUT_SHAPE:
-                raise ValueError(
+                raise ImageProcessingError(
                     f"Image shape {img_array.shape} does not match "
                     f"expected {self.INPUT_SHAPE}"
                 )
@@ -222,13 +369,17 @@ class MLEngine:
             
             return img_array
             
+        except (CorruptedImageError, InvalidImageDimensionsError, ImageProcessingError):
+            # Re-raise our custom exceptions
+            raise
         except Exception as e:
-            logger.error(f"❌ Image preprocessing failed: {str(e)}")
-            raise ValueError(f"Failed to preprocess image: {str(e)}")
+            # Catch any unexpected errors
+            logger.error(f"❌ Unexpected error in image preprocessing: {str(e)}", exc_info=True)
+            raise ImageProcessingError(f"Unexpected preprocessing error: {str(e)}")
     
     def predict(self, image_data: bytes) -> Dict[str, Any]:
         """
-        Predict nutrient deficiency from image
+        Predict nutrient deficiency from image (Phase 16: Enhanced monitoring)
         
         Args:
             image_data: Raw image bytes
@@ -240,27 +391,53 @@ class MLEngine:
             - all_predictions: Dict of all class probabilities
             - is_conclusive: Whether confidence exceeds threshold
             - processing_time_ms: Inference time in milliseconds
+            - model_version: Model version used
             
         Raises:
-            RuntimeError: If model not loaded
-            ValueError: If image preprocessing fails
+            ModelNotLoadedError: If model not loaded
+            ImageProcessingError: If image preprocessing fails
+            InferenceError: If model inference fails
         """
         if not self.model_loaded:
-            raise RuntimeError(
+            raise ModelNotLoadedError(
                 "Model not loaded! Call load_model() first or check model file exists."
             )
+        
+        # Phase 16.2: Log prediction request
+        prediction_id = hashlib.md5(image_data[:1000]).hexdigest()[:8]
+        logger.info(f"🔍 Starting prediction [ID: {prediction_id}]")
         
         try:
             start_time = time.time()
             
             # Preprocess image
-            preprocessed = self.preprocess_image(image_data)
-            preprocess_time = time.time() - start_time
+            try:
+                preprocessed = self.preprocess_image(image_data)
+                preprocess_time = time.time() - start_time
+                logger.debug(f"   Preprocessing: {int(preprocess_time * 1000)}ms")
+            except (CorruptedImageError, InvalidImageDimensionsError, ImageProcessingError) as e:
+                logger.error(f"❌ Image preprocessing failed [ID: {prediction_id}]: {str(e)}")
+                raise
             
             # Run inference
             inference_start = time.time()
-            predictions = self.model.predict(preprocessed, verbose=0)
+            try:
+                predictions = self.model.predict(preprocessed, verbose=0)
+            except MemoryError:
+                error_msg = "Out of memory during inference. Try reducing image size or freeing memory."
+                logger.error(f"❌ {error_msg} [ID: {prediction_id}]")
+                raise InferenceError(error_msg)
+            except Exception as e:
+                error_msg = f"Model inference failed: {str(e)}"
+                logger.error(f"❌ {error_msg} [ID: {prediction_id}]", exc_info=True)
+                raise InferenceError(error_msg)
+            
             inference_time = time.time() - inference_start
+            logger.debug(f"   Inference: {int(inference_time * 1000)}ms")
+            
+            # Phase 16.2: Track statistics
+            self.prediction_count += 1
+            self.total_inference_time += inference_time
             
             # Extract predictions (first batch item)
             pred_probs = predictions[0]
@@ -290,15 +467,17 @@ class MLEngine:
                 "is_conclusive": is_conclusive,
                 "processing_time_ms": processing_time_ms,
                 "preprocess_time_ms": int(preprocess_time * 1000),
-                "inference_time_ms": int(inference_time * 1000)
+                "inference_time_ms": int(inference_time * 1000),
+                "model_version": self.model_version,  # Phase 16.2
+                "prediction_id": prediction_id  # Phase 16.2
             }
             
-            # Log prediction
+            # Phase 16.2: Comprehensive logging
             status = "✅" if is_conclusive else "⚠️"
             logger.info(
-                f"{status} Prediction: {top_class} "
-                f"(confidence: {top_confidence:.2%}, "
-                f"time: {processing_time_ms}ms)"
+                f"{status} Prediction complete [ID: {prediction_id}] | "
+                f"Class: {top_class} | Confidence: {top_confidence:.2%} | "
+                f"Time: {processing_time_ms}ms | Model: {self.model_version}"
             )
             
             if not is_conclusive:
@@ -307,18 +486,28 @@ class MLEngine:
                     "Consider manual review."
                 )
             
+            # Phase 16.2: Log all class probabilities for monitoring
+            logger.debug(f"   All predictions: {all_predictions}")
+            
             return result
             
-        except Exception as e:
-            logger.error(f"❌ Prediction failed: {str(e)}")
+        except (ModelNotLoadedError, ImageProcessingError, InferenceError):
+            # Re-raise our custom exceptions
             raise
+        except Exception as e:
+            # Catch any unexpected errors
+            logger.error(
+                f"❌ Unexpected error in prediction [ID: {prediction_id}]: {str(e)}", 
+                exc_info=True
+            )
+            raise InferenceError(f"Unexpected prediction error: {str(e)}")
     
     def get_model_info(self) -> Dict[str, Any]:
         """
-        Get information about the loaded model
+        Get information about the loaded model (Phase 16: Enhanced stats)
         
         Returns:
-            Dictionary with model details
+            Dictionary with model details and statistics
         """
         if not self.model_loaded:
             return {
@@ -326,16 +515,64 @@ class MLEngine:
                 "error": "Model not loaded"
             }
         
+        # Phase 16.2: Calculate average inference time
+        avg_inference_time = 0
+        if self.prediction_count > 0:
+            avg_inference_time = int((self.total_inference_time / self.prediction_count) * 1000)
+        
         return {
             "loaded": True,
             "version": self.model_version,
             "path": self.model_path,
+            "checksum": self.model_checksum,  # Phase 16.3
             "input_shape": self.INPUT_SHAPE,
             "classes": DEFICIENCY_CLASSES,
             "num_classes": len(DEFICIENCY_CLASSES),
             "confidence_threshold": self.CONFIDENCE_THRESHOLD,
-            "tensorflow_version": tf.__version__ if TENSORFLOW_AVAILABLE else "Not installed"
+            "tensorflow_version": tf.__version__ if TENSORFLOW_AVAILABLE else "Not installed",
+            # Phase 16.2: Monitoring statistics
+            "statistics": {
+                "total_predictions": self.prediction_count,
+                "avg_inference_time_ms": avg_inference_time,
+                "total_inference_time_seconds": round(self.total_inference_time, 2)
+            }
         }
+    
+    def get_health_status(self) -> Dict[str, Any]:
+        """
+        Get ML engine health status (Phase 16.2)
+        
+        Returns:
+            Dictionary with health status information
+        """
+        status = {
+            "healthy": True,
+            "model_loaded": self.model_loaded,
+            "tensorflow_available": TENSORFLOW_AVAILABLE,
+            "issues": []
+        }
+        
+        # Check for issues
+        if not TENSORFLOW_AVAILABLE:
+            status["healthy"] = False
+            status["issues"].append("TensorFlow not installed")
+        
+        if not self.model_loaded:
+            status["healthy"] = False
+            status["issues"].append("Model not loaded")
+        
+        # Check if model file exists
+        if not Path(self.model_path).exists():
+            status["healthy"] = False
+            status["issues"].append(f"Model file not found: {self.model_path}")
+        
+        # Phase 16.3: Check checksum if expected
+        if self.EXPECTED_MODEL_CHECKSUM and self.model_checksum:
+            if self.model_checksum != self.EXPECTED_MODEL_CHECKSUM:
+                status["healthy"] = False
+                status["issues"].append("Model checksum mismatch - file may be corrupted")
+        
+        return status
 
 
 # Global ML engine instance
@@ -391,3 +628,14 @@ def get_model_info() -> Dict[str, Any]:
     """
     engine = get_ml_engine()
     return engine.get_model_info()
+
+
+def get_ml_health() -> Dict[str, Any]:
+    """
+    Get ML engine health status (Phase 16.2)
+    
+    Returns:
+        Health status dictionary
+    """
+    engine = get_ml_engine()
+    return engine.get_health_status()
