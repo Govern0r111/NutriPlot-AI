@@ -36,15 +36,12 @@ from config import settings
 logger = logging.getLogger(__name__)
 
 
-# Deficiency class labels (example - adjust based on your model)
+# Deficiency class labels (UPDATED - matches trained model v1.0)
+# Class mapping: 0=Healthy, 1=Nitrogen Deficiency, 2=Potassium Deficiency
 DEFICIENCY_CLASSES = [
-    "Healthy",
-    "Nitrogen Deficiency",
-    "Phosphorus Deficiency",
-    "Potassium Deficiency",
-    "Magnesium Deficiency",
-    "Iron Deficiency",
-    "Calcium Deficiency"
+    "Healthy",                    # Index 0
+    "Nitrogen Deficiency",        # Index 1
+    "Potassium Deficiency"        # Index 2
 ]
 
 

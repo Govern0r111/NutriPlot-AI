@@ -1,7 +1,9 @@
 import { useAuth } from '../context/AuthContext';
+import { useNavigate } from 'react-router-dom';
 
 const Dashboard = () => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -54,7 +56,10 @@ const Dashboard = () => {
               </div>
               <div className="bg-gray-50 px-5 py-3">
                 <div className="text-sm">
-                  <button className="font-medium text-green-600 hover:text-green-500">
+                  <button 
+                    onClick={() => navigate('/fields')}
+                    className="font-medium text-green-600 hover:text-green-500"
+                  >
                     Manage fields →
                   </button>
                 </div>
@@ -78,7 +83,10 @@ const Dashboard = () => {
               </div>
               <div className="bg-gray-50 px-5 py-3">
                 <div className="text-sm">
-                  <button className="font-medium text-green-600 hover:text-green-500">
+                  <button 
+                    onClick={() => navigate('/scans')}
+                    className="font-medium text-green-600 hover:text-green-500"
+                  >
                     Start scanning →
                   </button>
                 </div>
@@ -104,7 +112,10 @@ const Dashboard = () => {
               </div>
               <div className="bg-gray-50 px-5 py-3">
                 <div className="text-sm">
-                  <button className="font-medium text-green-600 hover:text-green-500">
+                  <button 
+                    onClick={() => navigate('/prescriptions')}
+                    className="font-medium text-green-600 hover:text-green-500"
+                  >
                     View prescriptions →
                   </button>
                 </div>
@@ -124,6 +135,7 @@ const Dashboard = () => {
               <div className="mt-5">
                 <button
                   type="button"
+                  onClick={() => navigate('/fields')}
                   className="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500"
                 >
                   Add Your First Field
