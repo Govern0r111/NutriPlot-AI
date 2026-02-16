@@ -1,0 +1,56 @@
+======================================================================
+NUTRIPLOT AI MODEL - PERFORMANCE BENCHMARK REPORT
+======================================================================
+
+Model: models/nutriplot_model_v1.h5
+Device: CPU
+Date: 2026-02-15 17:14:31
+
+----------------------------------------------------------------------
+MODEL LOADING PERFORMANCE
+----------------------------------------------------------------------
+  Mean loading time: 500.24 ms ± 122.33
+  Min/Max: 435.55 / 744.85 ms
+  Iterations: 5
+
+----------------------------------------------------------------------
+SINGLE IMAGE INFERENCE
+----------------------------------------------------------------------
+  Mean latency: 64.86 ms ± 7.21
+  Median: 63.23 ms
+  95th percentile: 68.16 ms
+  99th percentile: 94.70 ms
+  Throughput: 15.42 images/sec
+  Target: < 2000 ms [PASS]
+
+----------------------------------------------------------------------
+BATCH INFERENCE PERFORMANCE
+----------------------------------------------------------------------
+  Batch Size 1:
+    Batch time: 63.93 ms
+    Per image:  63.93 ms
+    Throughput: 15.64 images/sec
+  Batch Size 4:
+    Batch time: 96.07 ms
+    Per image:  24.02 ms
+    Throughput: 41.63 images/sec
+  Batch Size 8:
+    Batch time: 152.18 ms
+    Per image:  19.02 ms
+    Throughput: 52.57 images/sec
+  Batch Size 16:
+    Batch time: 268.95 ms
+    Per image:  16.81 ms
+    Throughput: 59.49 images/sec
+
+----------------------------------------------------------------------
+MEMORY USAGE
+----------------------------------------------------------------------
+  Model size: 8.97 MB
+  Peak usage: 750.75 MB
+  Inference overhead: 20.71 MB
+  Target: < 500 MB [HIGH USAGE]
+
+======================================================================
+END OF REPORT
+======================================================================
