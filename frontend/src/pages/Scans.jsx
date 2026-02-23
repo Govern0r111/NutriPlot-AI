@@ -1,14 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { getFields } from '../services/fieldService';
+import { getScans, deleteScan } from '../services/scanService';
 import Sidebar from '../components/layout/Sidebar';
 import BottomNav from '../components/layout/BottomNav';
 import CameraCapture from '../components/camera/CameraCapture';
 import ImageUpload from '../components/camera/ImageUpload';
+import ZoneManager from '../components/map/ZoneManager';
 import { Modal } from '../components/ui/Modal';
 import { Button } from '../components/ui/Button';
 import { Spinner } from '../components/ui/Spinner';
-import { Camera, MapPin, Calendar, CheckCircle, Clock, AlertCircle } from 'lucide-react';
+import { Camera, MapPin, Calendar, CheckCircle, Clock, AlertCircle, Map, List } from 'lucide-react';
 import { format } from 'date-fns';
 
 const Scans = () => {
@@ -22,6 +25,9 @@ const Scans = () => {
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [capturedImage, setCapturedImage] = useState(null);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [view, setView] = useState('list'); // 'list' or 'map'
+  const [selectedZone, setSelectedZone] = useState(null); // Zone for capture
+  const pollingInterval = useRef(null);
 
   useEffect(() => {
     fetchFields();
@@ -33,19 +39,44 @@ const Scans = () => {
     }
   }, [selectedField]);
 
+  // Start polling for scan updates when scans are processing
+  useEffect(() => {
+    const hasProcessingScans = scans.some(scan => scan.status === 'processing');
+    
+    if (hasProcessingScans && selectedField) {
+      // Poll every 5 seconds
+      pollingInterval.current = setInterval(() => {
+        fetchScans(selectedField.id);
+      }, 5000);
+    } else {
+      // Clear polling if no processing scans
+      if (pollingInterval.current) {
+        clearInterval(pollingInterval.current);
+        pollingInterval.current = null;
+      }
+    }
+
+    // Cleanup on unmount
+    return () => {
+      if (pollingInterval.current) {
+        clearInterval(pollingInterval.current);
+      }
+    };
+  }, [scans, selectedField]);
+
   const fetchFields = async () => {
     try {
       setLoading(true);
-      // TODO: Replace with actual API call
-      const mockFields = JSON.parse(localStorage.getItem('mockFields') || '[]');
-      setFields(mockFields);
+      const response = await getFields({ page: 1, page_size: 100 });
+      const fieldsList = response.items || [];
+      setFields(fieldsList);
       
-      if (mockFields.length > 0) {
-        setSelectedField(mockFields[0]);
+      if (fieldsList.length > 0) {
+        setSelectedField(fieldsList[0]);
       }
     } catch (error) {
       console.error('Failed to fetch fields:', error);
-      toast.error('Failed to load fields');
+      toast.error('Failed to load fields. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -53,12 +84,54 @@ const Scans = () => {
 
   const fetchScans = async (fieldId) => {
     try {
-      // TODO: Replace with actual API call
-      const mockScans = JSON.parse(localStorage.getItem(`scans_${fieldId}`) || '[]');
-      setScans(mockScans);
+      const response = await getScans(fieldId, { page: 1, page_size: 50 });
+      setScans(response.items || []);
     } catch (error) {
       console.error('Failed to fetch scans:', error);
       toast.error('Failed to load scans');
+    }
+  };
+
+  // Transform scans to zones format for ZoneManager
+  const transformScansToZones = () => {
+    return scans
+      .filter(scan => scan.latitude && scan.longitude) // Only scans with location
+      .map(scan => ({
+        id: scan.id,
+        latitude: scan.latitude,
+        longitude: scan.longitude,
+        status: getZoneStatusFromScan(scan),
+        diagnosis: scan.deficiency_detected,
+        confidence_score: scan.confidence_score,
+        createdAt: scan.created_at
+      }));
+  };
+
+  // Determine zone status based on scan data
+  const getZoneStatusFromScan = (scan) => {
+    if (scan.status === 'processing') return 'processing';
+    if (!scan.deficiency_detected) return 'no_scan';
+    if (scan.deficiency_detected.toLowerCase() === 'healthy') return 'healthy';
+    return 'deficiency';
+  };
+
+  // Handle zone creation (camera capture at specific location)
+  const handleZoneCreate = async (lat, lng) => {
+    setSelectedZone({ latitude: lat, longitude: lng });
+    setIsCameraOpen(true);
+    toast.info('Zone marked! Now capture a leaf image.');
+  };
+
+  // Handle zone deletion
+  const handleZoneDelete = async (zoneId) => {
+    try {
+      await deleteScan(zoneId);
+      await fetchScans(selectedField.id);
+      toast.success('Scan deleted successfully');
+    } catch (error) {
+      console.error('Error deleting scan:', error);
+      toast.error('Failed to delete scan');
+      throw error;
     }
   };
 
@@ -67,6 +140,8 @@ const Scans = () => {
       toast.warning('Please select a field first');
       return;
     }
+    // Clear selected zone if opening camera manually (not from zone pin)
+    setSelectedZone(null);
     setIsCameraOpen(true);
   };
 
@@ -77,35 +152,29 @@ const Scans = () => {
   };
 
   const handleUploadComplete = (scanData) => {
-    const newScan = {
-      id: scanData.scanId,
-      fieldId: selectedField.id,
-      fieldName: selectedField.name,
-      status: scanData.status,
-      image: URL.createObjectURL(capturedImage),
-      createdAt: scanData.uploadedAt,
-      diagnosis: null,
-      confidence: null
-    };
-
-    const updatedScans = [newScan, ...scans];
-    setScans(updatedScans);
+    // Refresh scans list to include new scan
+    if (selectedField) {
+      fetchScans(selectedField.id);
+    }
     
-    // Save to localStorage
-    localStorage.setItem(`scans_${selectedField.id}`, JSON.stringify(updatedScans));
+    // Refresh fields list to update scan counts
+    fetchFields();
     
-    // Update field scan count
-    const updatedFields = fields.map(f => 
-      f.id === selectedField.id 
-        ? { ...f, scanCount: (f.scanCount || 0) + 1, lastScanDate: new Date().toISOString() }
-        : f
-    );
-    setFields(updatedFields);
-    localStorage.setItem('mockFields', JSON.stringify(updatedFields));
-    
+    // Close modal and clear state
     setShowUploadModal(false);
     setCapturedImage(null);
-    toast.success('Scan created! Diagnosis will be available shortly.');
+    setSelectedZone(null);
+    
+    // Show diagnosis result if available
+    if (scanData.deficiency_detected) {
+      const isHealthy = scanData.deficiency_detected.toLowerCase() === 'healthy';
+      const message = isHealthy 
+        ? 'Scan complete! Plant is healthy.' 
+        : `Scan complete! Detected: ${scanData.deficiency_detected}`;
+      toast.success(message);
+    } else {
+      toast.success('Scan uploaded! Diagnosis will be available shortly.');
+    }
   };
 
   const getStatusIcon = (status) => {
@@ -177,10 +246,37 @@ const Scans = () => {
               <h1 className="text-2xl font-bold text-gray-900">Leaf Scans</h1>
               <p className="text-sm text-gray-600">Capture and analyze crop health</p>
             </div>
-            <Button onClick={handleCameraOpen}>
-              <Camera className="h-5 w-5 mr-2" />
-              New Scan
-            </Button>
+            <div className="flex gap-2">
+              {/* View Toggle */}
+              <div className="hidden sm:flex gap-1 bg-gray-100 rounded-lg p-1">
+                <button
+                  onClick={() => setView('list')}
+                  className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
+                    view === 'list'
+                      ? 'bg-white text-gray-900 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  <List className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => setView('map')}
+                  className={`px-3 py-1.5 rounded text-sm font-medium transition-colors ${
+                    view === 'map'
+                      ? 'bg-white text-gray-900 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  <Map className="h-4 w-4" />
+                </button>
+              </div>
+              
+              {/* New Scan Button */}
+              <Button onClick={handleCameraOpen}>
+                <Camera className="h-5 w-5 mr-2" />
+                New Scan
+              </Button>
+            </div>
           </div>
 
           {/* Field Selector */}
@@ -201,9 +297,20 @@ const Scans = () => {
           </div>
         </div>
 
-        {/* Scans Grid */}
+        {/* Scans Grid or Map View */}
         <div className="flex-1 overflow-auto p-4 sm:p-6">
-          {scans.length === 0 ? (
+          {view === 'map' && selectedField ? (
+            // Map View with ZoneManager
+            <div className="h-full">
+              <ZoneManager
+                field={selectedField}
+                zones={transformScansToZones()}
+                onZoneCreate={handleZoneCreate}
+                onZoneDelete={handleZoneDelete}
+              />
+            </div>
+          ) : scans.length === 0 ? (
+            // Empty state
             <div className="flex flex-col items-center justify-center h-full">
               <Camera className="h-16 w-16 text-gray-400 mb-4" />
               <h3 className="text-lg font-medium text-gray-900 mb-2">No scans yet</h3>
@@ -214,6 +321,7 @@ const Scans = () => {
               </Button>
             </div>
           ) : (
+            // List view with grid
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {scans.map((scan) => (
                 <div
@@ -278,11 +386,20 @@ const Scans = () => {
         onClose={() => {
           setShowUploadModal(false);
           setCapturedImage(null);
+          setSelectedZone(null);
         }}
         title="Upload Scan"
       >
         {capturedImage && (
           <div className="space-y-4">
+            {selectedZone && (
+              <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg text-sm">
+                <div className="font-medium text-blue-900 mb-1">Zone Location</div>
+                <div className="text-blue-700">
+                  📍 {selectedZone.latitude.toFixed(6)}, {selectedZone.longitude.toFixed(6)}
+                </div>
+              </div>
+            )}
             <div className="rounded-lg overflow-hidden border">
               <img
                 src={URL.createObjectURL(capturedImage)}
@@ -293,10 +410,12 @@ const Scans = () => {
             <ImageUpload
               imageFile={capturedImage}
               fieldId={selectedField?.id}
+              zoneCoordinates={selectedZone}
               onUploadComplete={handleUploadComplete}
               onCancel={() => {
                 setShowUploadModal(false);
                 setCapturedImage(null);
+                setSelectedZone(null);
               }}
             />
           </div>
