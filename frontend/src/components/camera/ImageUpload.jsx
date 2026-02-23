@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { useToast } from '../../context/ToastContext';
 import { compressImage, validateImage } from '../../utils/imageProcessing';
+import { uploadScan } from '../../services/scanService';
 import { Button } from '../ui/Button';
 import { Spinner } from '../ui/Spinner';
 import { Upload, X, CheckCircle, AlertCircle } from 'lucide-react';
-import axios from 'axios';
 
 const ImageUpload = ({ 
   imageFile, 
   fieldId, 
-  zoneId, 
+  zoneId,
+  zoneCoordinates, // { latitude, longitude } from zone pin
   onUploadComplete, 
   onCancel,
   autoUpload = false 
@@ -53,45 +54,45 @@ const ImageUpload = ({
       setCompressing(false);
       toast.success('Image compressed successfully');
 
-      // Step 2: Upload to backend
+      // Step 2: Upload to backend API
       setUploading(true);
-      const formData = new FormData();
-      formData.append('image', compressedFile);
-      formData.append('fieldId', fieldId);
-      if (zoneId) {
-        formData.append('zoneId', zoneId);
+      
+      // Get GPS coordinates - use zone coordinates if provided, otherwise try device GPS
+      let latitude = zoneCoordinates?.latitude || null;
+      let longitude = zoneCoordinates?.longitude || null;
+      
+      if (!latitude && !longitude && navigator.geolocation) {
+        try {
+          const position = await new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+              timeout: 5000,
+              maximumAge: 60000,
+            });
+          });
+          latitude = position.coords.latitude;
+          longitude = position.coords.longitude;
+        } catch (geoError) {
+          console.log('GPS not available:', geoError);
+          // Continue without GPS - it's optional
+        }
       }
-
-      // TODO: Replace with actual API endpoint
-      // const response = await axios.post(
-      //   `${import.meta.env.VITE_API_URL}/scans/upload`,
-      //   formData,
-      //   {
-      //     headers: {
-      //       'Content-Type': 'multipart/form-data',
-      //     },
-      //     onUploadProgress: (progressEvent) => {
-      //       const percentCompleted = Math.round(
-      //         (progressEvent.loaded * 100) / progressEvent.total
-      //       );
-      //       setProgress(percentCompleted);
-      //     },
-      //   }
-      // );
-
-      // Mock upload with progress simulation
-      await simulateUpload((prog) => setProgress(prog));
-
+      
+      // Upload scan with real API
+      const scanData = {
+        field_id: fieldId,
+        image: compressedFile,
+        latitude,
+        longitude,
+        notes: zoneId ? `Zone: ${zoneId}` : null,
+      };
+      
+      const response = await uploadScan(scanData, (prog) => setProgress(prog));
+      
       setUploadStatus('success');
-      toast.success('Image uploaded successfully');
+      toast.success('Scan uploaded and analyzed successfully!');
       
       if (onUploadComplete) {
-        // onUploadComplete(response.data);
-        onUploadComplete({ 
-          scanId: Date.now().toString(),
-          status: 'processing',
-          uploadedAt: new Date().toISOString()
-        });
+        onUploadComplete(response);
       }
     } catch (err) {
       console.error('Upload failed:', err);
@@ -110,21 +111,6 @@ const ImageUpload = ({
       setUploading(false);
       setCompressing(false);
     }
-  };
-
-  // Simulate upload for demo purposes
-  const simulateUpload = (onProgress) => {
-    return new Promise((resolve) => {
-      let progress = 0;
-      const interval = setInterval(() => {
-        progress += 10;
-        onProgress(progress);
-        if (progress >= 100) {
-          clearInterval(interval);
-          resolve();
-        }
-      }, 200);
-    });
   };
 
   const handleRetry = () => {
