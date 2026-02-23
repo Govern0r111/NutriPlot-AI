@@ -232,27 +232,27 @@
 ## Phase 6: Zone Management System
 
 ### 6.1 Zone Creation
-- [ ] Build ZoneManager component
-- [ ] Implement pin drop functionality within field boundaries
-- [ ] Validate that pins are within field polygon
-- [ ] Display zone/pin list for selected field
-- [ ] Allow zone deletion
-- [ ] Store zone metadata (coordinates, status)
+- [x] Build ZoneManager component
+- [x] Implement pin drop functionality within field boundaries
+- [x] Validate that pins are within field polygon
+- [x] Display zone/pin list for selected field
+- [x] Allow zone deletion
+- [x] Store zone metadata (coordinates, status)
 
 ### 6.2 Zone State Visualization
-- [ ] Display zone markers on map with state colors
-- [ ] Gray marker: No image captured
-- [ ] Yellow marker: Processing/analyzing
-- [ ] Green marker: Healthy diagnosis
-- [ ] Red marker: Deficiency detected
-- [ ] Add tooltips showing zone details on hover
+- [x] Display zone markers on map with state colors
+- [x] Gray marker: No image captured
+- [x] Yellow marker: Processing/analyzing
+- [x] Green marker: Healthy diagnosis
+- [x] Red marker: Deficiency detected
+- [x] Add tooltips showing zone details on hover
 
 ### 6.3 Zone-Scan Integration
-- [ ] Link camera capture to specific zones
-- [ ] Update zone status after image upload
-- [ ] Poll for scan results or use WebSocket updates
-- [ ] Display diagnosis result on zone marker
-- [ ] Show confidence score in zone details
+- [x] Link camera capture to specific zones
+- [x] Update zone status after image upload
+- [x] Poll for scan results or use WebSocket updates
+- [x] Display diagnosis result on zone marker
+- [x] Show confidence score in zone details
 
 ---
 
