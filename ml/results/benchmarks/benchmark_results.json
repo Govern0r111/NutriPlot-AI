@@ -1,0 +1,68 @@
+{
+  "model_path": "models/nutriplot_model_v1.h5",
+  "device_type": "CPU",
+  "single_image": {
+    "min_ms": 60.202598571777344,
+    "max_ms": 112.22457885742188,
+    "mean_ms": 64.86213207244873,
+    "std_ms": 7.213115439684804,
+    "median_ms": 63.23277950286865,
+    "p95_ms": 68.160080909729,
+    "p99_ms": 94.7001123428344,
+    "throughput_imgs_per_sec": 15.417316206674103,
+    "iterations": 50
+  },
+  "batch_inference": {
+    "1": {
+      "batch_size": 1,
+      "mean_batch_time_ms": 63.929569721221924,
+      "mean_per_image_ms": 63.929569721221924,
+      "throughput_imgs_per_sec": 15.642213835642979,
+      "std_ms": 1.759438807144247,
+      "iterations": 20
+    },
+    "4": {
+      "batch_size": 4,
+      "mean_batch_time_ms": 96.07409238815308,
+      "mean_per_image_ms": 24.01852309703827,
+      "throughput_imgs_per_sec": 41.634533312471255,
+      "std_ms": 2.686388531164875,
+      "iterations": 20
+    },
+    "8": {
+      "batch_size": 8,
+      "mean_batch_time_ms": 152.1808624267578,
+      "mean_per_image_ms": 19.022607803344727,
+      "throughput_imgs_per_sec": 52.5690278818749,
+      "std_ms": 4.365448970338915,
+      "iterations": 20
+    },
+    "16": {
+      "batch_size": 16,
+      "mean_batch_time_ms": 268.951952457428,
+      "mean_per_image_ms": 16.80949702858925,
+      "throughput_imgs_per_sec": 59.49017976559444,
+      "std_ms": 3.2809527466370745,
+      "iterations": 20
+    }
+  },
+  "memory_usage": {
+    "baseline_mb": 702.99609375,
+    "model_loaded_mb": 711.96875,
+    "model_size_mb": 8.97265625,
+    "after_single_inference_mb": 732.6796875,
+    "inference_overhead_mb": 20.7109375,
+    "after_batch_inference_mb": 750.74609375,
+    "batch_overhead_mb": 18.06640625,
+    "total_peak_mb": 750.74609375,
+    "system_memory_available_mb": 905.56640625
+  },
+  "model_loading": {
+    "min_ms": 435.5487823486328,
+    "max_ms": 744.8492050170898,
+    "mean_ms": 500.23655891418457,
+    "std_ms": 122.32859484661952,
+    "median_ms": 440.0043487548828,
+    "iterations": 5
+  }
+}

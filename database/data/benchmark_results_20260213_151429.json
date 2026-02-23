@@ -1,0 +1,150 @@
+{
+  "timestamp": "2026-02-13T15:14:25.818045",
+  "database": "db.oluudlrdyevturvbrhvq.supabase.co",
+  "test_data": {},
+  "benchmarks": {
+    "queries": [
+      {
+        "name": "List fields (paginated)",
+        "iterations": 5,
+        "min_ms": 34.41,
+        "max_ms": 47.96,
+        "avg_ms": 39.81,
+        "median_ms": 39.51,
+        "rows_returned": 50
+      },
+      {
+        "name": "Fields with scan counts",
+        "iterations": 5,
+        "min_ms": 41.32,
+        "max_ms": 49.48,
+        "avg_ms": 45.36,
+        "median_ms": 44.66,
+        "rows_returned": 50
+      },
+      {
+        "name": "Recent scans with field info",
+        "iterations": 5,
+        "min_ms": 37.28,
+        "max_ms": 37.66,
+        "avg_ms": 37.48,
+        "median_ms": 37.51,
+        "rows_returned": 100
+      },
+      {
+        "name": "Deficiency aggregation",
+        "iterations": 5,
+        "min_ms": 34.68,
+        "max_ms": 35.35,
+        "avg_ms": 34.89,
+        "median_ms": 34.76,
+        "rows_returned": 4
+      },
+      {
+        "name": "Field detail with scans",
+        "iterations": 5,
+        "min_ms": 26.83,
+        "max_ms": 55.21,
+        "avg_ms": 32.73,
+        "median_ms": 27.16,
+        "rows_returned": 1
+      },
+      {
+        "name": "Scans in last 30 days",
+        "iterations": 5,
+        "min_ms": 35.9,
+        "max_ms": 37.73,
+        "avg_ms": 36.87,
+        "median_ms": 37.1,
+        "rows_returned": 1
+      }
+    ],
+    "spatial": [
+      {
+        "name": "Find fields within 10km radius",
+        "iterations": 5,
+        "min_ms": 123.01,
+        "max_ms": 245.52,
+        "avg_ms": 196.93,
+        "median_ms": 206.03,
+        "rows_returned": 20
+      },
+      {
+        "name": "Calculate field areas",
+        "iterations": 5,
+        "min_ms": 33.26,
+        "max_ms": 310.4,
+        "avg_ms": 89.51,
+        "median_ms": 34.71,
+        "rows_returned": 100
+      },
+      {
+        "name": "Find scans within field boundary",
+        "iterations": 5,
+        "min_ms": 27.9,
+        "max_ms": 29.92,
+        "avg_ms": 28.67,
+        "median_ms": 28.46,
+        "rows_returned": 0
+      },
+      {
+        "name": "Export fields as GeoJSON",
+        "iterations": 5,
+        "min_ms": 31.4,
+        "max_ms": 62.42,
+        "avg_ms": 37.9,
+        "median_ms": 31.82,
+        "rows_returned": 1
+      }
+    ],
+    "indexes": [
+      {
+        "name": "Query by user_id (should use index)",
+        "iterations": 3,
+        "min_ms": 29.02,
+        "max_ms": 35.85,
+        "avg_ms": 31.72,
+        "median_ms": 30.28,
+        "rows_returned": 6
+      },
+      {
+        "name": "Query scans by field_id (should use index)",
+        "iterations": 3,
+        "min_ms": 27.25,
+        "max_ms": 29.05,
+        "avg_ms": 28.41,
+        "median_ms": 28.95,
+        "rows_returned": 1
+      },
+      {
+        "name": "Spatial query (should use GIST index)",
+        "iterations": 3,
+        "min_ms": 136.22,
+        "max_ms": 159.78,
+        "avg_ms": 151.55,
+        "median_ms": 158.65,
+        "rows_returned": 1
+      }
+    ]
+  },
+  "recommendations": [
+    {
+      "severity": "info",
+      "category": "pagination",
+      "issue": "Large result sets",
+      "suggestion": "Always use LIMIT and OFFSET for pagination. Default to 50 items per page."
+    },
+    {
+      "severity": "info",
+      "category": "indexes",
+      "issue": "Query optimization",
+      "suggestion": "Verified indexes on user_id, field_id, and spatial columns are working correctly"
+    },
+    {
+      "severity": "info",
+      "category": "monitoring",
+      "issue": "Production monitoring",
+      "suggestion": "Use pg_stat_statements extension to identify slow queries in production"
+    }
+  ]
+}

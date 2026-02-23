@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { getFields, createField, updateField, deleteField } from '../services/fieldService';
 import FieldMap from '../components/map/FieldMap';
 import FieldList from '../components/map/FieldList';
 import FieldForm from '../components/map/FieldForm';
@@ -37,18 +38,12 @@ const Fields = () => {
   const fetchFields = async () => {
     try {
       setLoading(true);
-      // TODO: Replace with actual API call
-      // const response = await axios.get(`${import.meta.env.VITE_API_URL}/fields`, {
-      //   headers: { Authorization: `Bearer ${token}` }
-      // });
-      // setFields(response.data);
-      
-      // Mock data for now
-      const mockFields = JSON.parse(localStorage.getItem('mockFields') || '[]');
-      setFields(mockFields);
+      const response = await getFields({ page: 1, page_size: 100 });
+      setFields(response.items || response.data || []);
     } catch (error) {
       console.error('Failed to fetch fields:', error);
       toast.error('Failed to load fields');
+      setFields([]);
     } finally {
       setLoading(false);
     }
@@ -79,33 +74,18 @@ const Fields = () => {
     try {
       if (editingField) {
         // Update existing field
-        // TODO: Replace with actual API call
-        // await axios.put(`${import.meta.env.VITE_API_URL}/fields/${editingField.id}`, formData);
-        
-        const updatedFields = fields.map(f => 
-          f.id === editingField.id ? { ...f, ...formData } : f
-        );
-        setFields(updatedFields);
-        localStorage.setItem('mockFields', JSON.stringify(updatedFields));
+        const updatedField = await updateField(editingField.id, formData);
+        setFields(fields.map(f => f.id === editingField.id ? updatedField : f));
         toast.success('Field updated successfully');
       } else {
         // Create new field
-        const newField = {
-          id: Date.now().toString(),
+        const newFieldData = {
           ...formData,
           ...drawnFieldData,
-          userId: user?.id,
-          createdAt: new Date().toISOString(),
-          scanCount: 0,
-          zoneCount: 0
         };
         
-        // TODO: Replace with actual API call
-        // const response = await axios.post(`${import.meta.env.VITE_API_URL}/fields`, newField);
-        
-        const updatedFields = [...fields, newField];
-        setFields(updatedFields);
-        localStorage.setItem('mockFields', JSON.stringify(updatedFields));
+        const createdField = await createField(newFieldData);
+        setFields([...fields, createdField]);
         toast.success('Field created successfully');
         setDrawnFieldData(null);
       }
@@ -120,12 +100,8 @@ const Fields = () => {
 
   const handleDeleteField = async (fieldId) => {
     try {
-      // TODO: Replace with actual API call
-      // await axios.delete(`${import.meta.env.VITE_API_URL}/fields/${fieldId}`);
-      
-      const updatedFields = fields.filter(f => f.id !== fieldId);
-      setFields(updatedFields);
-      localStorage.setItem('mockFields', JSON.stringify(updatedFields));
+      await deleteField(fieldId);
+      setFields(fields.filter(f => f.id !== fieldId));
       toast.success('Field deleted successfully');
       
       if (selectedField?.id === fieldId) {
