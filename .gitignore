@@ -34,12 +34,11 @@ build/
 *~
 .DS_Store
 
-# ML Models (large files - use Git LFS if needed)
-*.h5
+# ML Models (tracked with Git LFS in ml/models/)
+# Allow model files in ml/models/ directory (tracked by LFS)
+# Block everywhere else
 *.tflite
-*.pb
 *.onnx
-*.pkl
 *.pth
 *.weights
 

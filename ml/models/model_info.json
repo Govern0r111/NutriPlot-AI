@@ -1,0 +1,39 @@
+{
+  "model_name": "NutriPlot Crop Disease Classifier",
+  "model_version": "v1.0",
+  "training_date": "2026-02-13",
+  "framework": "TensorFlow/Keras",
+  "base_model": "MobileNetV2",
+  "input_shape": [
+    224,
+    224,
+    3
+  ],
+  "num_classes": 3,
+  "class_labels": {
+    "0": "healthy",
+    "1": "nitrogen_deficiency",
+    "2": "potassium_deficiency"
+  },
+  "confidence_threshold": 0.7,
+  "hyperparameters": {
+    "batch_size": 32,
+    "epochs": 20,
+    "learning_rate": 0.001,
+    "dropout_rate": 0.3,
+    "optimizer": "Adam"
+  },
+  "performance": {
+    "test_accuracy": 0.9900117516517639,
+    "test_loss": 0.03258542716503143,
+    "validation_accuracy": 0.9929412007331848,
+    "training_accuracy": 0.9935719966888428
+  },
+  "dataset_info": {
+    "total_images": 11336,
+    "train_samples": 7934,
+    "validation_samples": 1700,
+    "test_samples": 1702
+  },
+  "model_size_mb": 11.010833740234375
+}
