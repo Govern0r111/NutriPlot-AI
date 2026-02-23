@@ -27,8 +27,8 @@ pillow==10.4.0
 requests==2.32.3
 httpx==0.28.1
 
-# ML dependencies
-tensorflow==2.15.0
+# ML dependencies (CPU-only for server deployment)
+tensorflow-cpu==2.15.0
 numpy==1.26.4
 
 # Development dependencies
