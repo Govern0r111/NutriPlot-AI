@@ -124,7 +124,8 @@ async def create_scan(
         # Validate coordinates (Phase 12.2 - Coordinate Validation)
         validate_coordinates(latitude, longitude)
         location = LocationPoint(lat=latitude, lng=longitude)
-        
+    
+    try:
         # Create scan data object
         scan_data = ScanCreate(
             field_id=field_id,
