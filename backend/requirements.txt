@@ -25,7 +25,7 @@ pillow==10.4.0
 
 # HTTP client
 requests==2.32.3
-httpx==0.28.1
+httpx==0.27.2
 
 # ML dependencies (Temporarily disabled for initial deployment - will add back later)
 # tensorflow-cpu==2.15.0
