@@ -26,7 +26,7 @@ from schemas.scan import (
 from schemas.common import PaginationParams
 from services.storage_service import StorageService
 from services.ml_engine import predict_deficiency
-from utils.geospatial import point_to_geometry, geometry_to_point
+from utils.geospatial import point_to_geometry
 import logging
 
 logger = logging.getLogger(__name__)
