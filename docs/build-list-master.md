@@ -1,6 +1,6 @@
 # NutriPlot AI — Master Build List
 
-**Last Updated:** February 27, 2026  
+**Last Updated:** February 27, 2026 — Phase 8 UX Pivot 100% Complete  
 **Project:** Precision Agriculture AI Platform  
 **Stack:** React 19 + Vite (Frontend) · FastAPI + SQLAlchemy (Backend) · PostgreSQL + PostGIS + Supabase (Database) · TensorFlow + MobileNetV2 (ML)
 
@@ -10,7 +10,7 @@
 
 | Team | Owner | Phases | Status |
 |------|-------|--------|--------|
-| **Frontend** | Person 0 | 13 phases | 🔄 Phase 8 in progress |
+| **Frontend** | Person 0 | 13 phases | ✅ Phase 8 Complete — 9–13 Pending |
 | **Backend API** | Person 1 | 18 phases | ✅ 100% Complete |
 | **Database** | Person 2 | 20 phases | ✅ 100% Complete |
 | **ML / Computer Vision** | Person 3 | 18 phases | ✅ 100% Complete |
@@ -19,11 +19,11 @@
 
 ---
 
-## ⚠️ Active Work (Feb 27, 2026)
+## ✅ Completed Work — Phase 8 UX Pivot (Feb 27, 2026)
 
 ### UX Pivot — Image-Based Analysis
 
-The original map polygon–drawing flow has been replaced with direct image upload across all relevant pages. Below is the status per task.
+The original map polygon–drawing flow has been fully replaced with direct image upload across all pages. All tasks below are complete.
 
 | Task | Owner | Status |
 |------|-------|--------|
@@ -31,11 +31,13 @@ The original map polygon–drawing flow has been replaced with direct image uplo
 | Fields page — image gallery + upload modal | Frontend | ✅ Done |
 | FieldImageUpload component (drag & drop, JPG/PNG/WebP/TIFF) | Frontend | ✅ Done |
 | fieldService.createField → FormData / multipart | Frontend | ✅ Done |
-| Scans — ScanWizard dual-image flow | Frontend | 🔄 Next |
-| Leaflet / Turf dependency removal | Frontend | ⬜ After ScanWizard |
-| Backend: accept `field_image` in `POST /fields` | Backend | ⬜ Needed |
-| Backend: accept `field_image` + `leaf_image` in `POST /scans` | Backend | ⬜ Needed |
-| DB: `field_image_url` column on `fields` table | Database | ⬜ Needed |
+| Scans — ScanWizard dual-image flow | Frontend | ✅ Done |
+| Leaflet / Turf dependency removal | Frontend | ✅ Done |
+| Backend: accept `field_image` in `POST /fields` | Backend | ✅ Done |
+| Backend: accept `field_image` + `leaf_image` in `POST /scans` | Backend | ✅ Done |
+| DB: `field_image_url` column on `fields` table | Database | ✅ Done |
+| DB: `field-images` Supabase bucket + RLS policies | Database | ✅ Done |
+| Alembic migration: `field_image_url` + nullable boundary | Database | ✅ Done |
 
 ---
 
@@ -56,7 +58,7 @@ The original map polygon–drawing flow has been replaced with direct image uplo
 | 5 | Camera & Image Capture (CameraCapture, ImageUpload, compression) | ✅ Complete |
 | 6 | Zone Management System (ZoneManager — deprecated) | ✅ Complete (deprecated) |
 | 7 | Diagnostic Results (PrescriptionPanel, ScanHistory, PDF export) | ✅ Complete |
-| **8** | **UX Pivot — Image-Based Analysis** | **🔄 In Progress** |
+| **8** | **UX Pivot — Image-Based Analysis** | **✅ Complete** |
 | 9 | Performance Optimization | ⬜ Pending |
 | 10 | Testing & QA | ⬜ Pending |
 | 11 | Accessibility & UX Polish | ⬜ Pending |
@@ -93,29 +95,33 @@ The original map polygon–drawing flow has been replaced with direct image uplo
 
 > **Files:** `frontend/src/pages/Fields.jsx` · `frontend/src/components/fields/FieldImageUpload.jsx` · `frontend/src/services/fieldService.js`
 
-#### 8.3 Scans Page — Dual-Image ScanWizard ⬜
-- [ ] Create `components/scans/FieldImageStep.jsx`
+#### 8.3 Scans Page — Dual-Image ScanWizard ✅
+- [x] Create `components/scans/FieldImageStep.jsx`
   - Upload drone/satellite image OR select from existing fields list
   - Image preview + "Continue →" button
-- [ ] Create `components/scans/LeafImageStep.jsx`
+- [x] Create `components/scans/LeafImageStep.jsx`
   - "Add leaf close-up for prescription (optional)"
   - `[Upload Leaf Image]` + `[Skip — Field Analysis Only]` options
   - If skipped: note that prescription won't be generated
-- [ ] Create `components/scans/ScanWizard.jsx`
+- [x] Create `components/scans/ScanWizard.jsx`
   - 2-step wizard: step indicator (1 of 2 → 2 of 2)
   - Back / Next / Submit navigation
   - On submit: `POST /scans` with `field_image` + optional `leaf_image`
-- [ ] Update `Scans.jsx`
+- [x] Update `Scans.jsx`
   - "New Scan" button → opens ScanWizard (full-screen modal)
   - Fields no longer required to access the page
-- [ ] Update `scanService.js` — `createScan(formData)` multipart
+- [x] Update `scanService.js` — `createScan(formData)` multipart
 
-> **Files to create/modify:** `components/scans/` (new) · `pages/Scans.jsx` · `services/scanService.js`
+> **Files:** `components/scans/FieldImageStep.jsx` · `components/scans/LeafImageStep.jsx` · `components/scans/ScanWizard.jsx` · `pages/Scans.jsx` · `services/scanService.js`
 
-#### 8.4 Dependency Cleanup ⬜ (after 8.3 is live)
-- [ ] Remove `leaflet`, `react-leaflet`, `leaflet-draw`, `@turf/turf` from `package.json`
-- [ ] Remove Leaflet CSS import from `main.jsx`
-- [ ] Confirm no remaining Leaflet imports in active source files
+**✅ Phase 8.3 Complete!** ScanWizard dual-image flow live.
+
+#### 8.4 Dependency Cleanup ✅
+- [x] Remove `leaflet`, `react-leaflet`, `leaflet-draw`, `@turf/turf` from `package.json`
+- [x] Remove Leaflet CSS import from `main.jsx`
+- [x] Confirmed no remaining Leaflet imports in active source files (157 packages removed)
+
+**✅ Phase 8.4 Complete!** Bundle significantly lighter.
 
 ---
 
@@ -156,13 +162,16 @@ The original map polygon–drawing flow has been replaced with direct image uplo
 - Quick start: `cd backend && .\venv\Scripts\Activate.ps1 && python start.py`
 - Docs: http://localhost:8000/docs · Metrics: http://localhost:8000/api/v1/metrics
 
-### ⚠️ Pending Backend Changes (UX Pivot)
+### ✅ Phase 8 UX Pivot — Backend Changes Complete (Feb 27, 2026)
 
-The frontend now sends `multipart/form-data` for field and scan creation. The backend needs to handle the new payloads:
-
-- [ ] `POST /api/v1/fields` — accept `field_image` file in multipart form; store to Supabase bucket; return `field_image_url` in response
-- [ ] `POST /api/v1/scans` — accept `field_image` (required) + `leaf_image` (optional) files; `field_id` becomes optional (create field inline if not provided)
-- [ ] `GET /api/v1/fields` — include `field_image_url` in each field response object
+- [x] `config.py`: Added `STORAGE_BUCKET_FIELDS = "field-images"`
+- [x] `models/field.py`: Added `field_image_url` column; made `boundary` nullable
+- [x] `schemas/field.py`: `coordinates` optional; `field_image_url` in `FieldResponse` + `FieldListItem`
+- [x] `schemas/scan.py`: `field_id` now optional
+- [x] `services/field_service.py`: Coordinates guard + `field_image_url` in response dict
+- [x] `routes/field.py`: `POST /fields` rewritten as multipart Form+File
+- [x] `routes/scan.py`: `field_id` + `image` optional; `field_image` upload support added
+- [x] Alembic migration `a1f2c3d4e5f6` applied
 
 ---
 
@@ -205,11 +214,13 @@ The frontend now sends `multipart/form-data` for field and scan creation. The ba
 - **DB size:** 19 MB · Test data: 3 fields, 41 scans
 - **Security:** 14/15 checks passing
 
-### ⚠️ Pending DB Changes (UX Pivot)
+### ✅ Phase 8 UX Pivot — Database Changes Complete (Feb 27, 2026)
 
-- [ ] Add `field_image_url TEXT` column to `fields` table (Alembic migration)
-- [ ] Expand storage bucket `field-scans` to also store drone/satellite field images (not just leaf scans)
-- [ ] Update Supabase storage RLS policy to allow uploads to `field-images/` prefix
+- [x] `field_image_url TEXT` column added to `fields` table (migration `a1f2c3d4e5f6`)
+- [x] `boundary` column made nullable via Alembic migration
+- [x] `field-images` Supabase storage bucket created
+- [x] RLS policy `field-images-public-read` (SELECT, `true`)
+- [x] RLS policy `field-images-user-write` (INSERT+DELETE, auth UID check)
 
 ---
 
@@ -253,10 +264,9 @@ The frontend now sends `multipart/form-data` for field and scan creation. The ba
 
 ### ⚠️ Pending ML Considerations (UX Pivot)
 
-- [ ] Field image (drone/satellite) analysis: current model classifies **leaf** images. If frontend sends a drone/satellite field image, the backend should either:
-  - Route it through a different analysis pipeline, OR
-  - Clearly separate "field overview image" (stored for reference only) from "leaf scan image" (runs through ML)
-  - **Coordinate with Backend (Person 1) on routing logic**
+- [ ] Field image (drone/satellite) analysis: current model classifies **leaf** images. The backend now stores field images separately (`field-images` bucket, `field_image_url` column) and only runs ML inference on leaf images. Routing is correctly separated at the route level. Future work:
+  - Add a separate drone/satellite analysis pipeline if required
+  - **No action needed for current MVP** — field image is stored as reference only; leaf image drives ML inference
 
 ---
 
@@ -272,11 +282,11 @@ Frontend (P0) ──── POST /fields multipart ──────► Backend 
                                                    field_image → store reference, skip inference
 ```
 
-**Critical path for ScanWizard (Phase 8.3):**
-1. DB: Add `field_image_url` column to `fields` (migration) — **Person 2**
-2. Backend: Update `POST /fields` to accept + store `field_image` — **Person 1**
-3. Backend: Update `POST /scans` to accept `field_image` + optional `leaf_image` — **Person 1**
-4. Frontend: Build ScanWizard components + wire to updated API — **Person 0**
+**✅ Critical path for ScanWizard (Phase 8) — ALL COMPLETE:**
+1. ~~DB: Add `field_image_url` column to `fields` (migration)~~ ✅
+2. ~~Backend: Update `POST /fields` to accept + store `field_image`~~ ✅
+3. ~~Backend: Update `POST /scans` to accept `field_image` + optional `leaf_image`~~ ✅
+4. ~~Frontend: Build ScanWizard components + wire to updated API~~ ✅
 
 ---
 
@@ -284,24 +294,24 @@ Frontend (P0) ──── POST /fields multipart ──────► Backend 
 
 ### Must-Do (blocks core functionality)
 
-| # | Task | Owner | Depends On |
-|---|------|-------|------------|
-| 1 | Phase 8.3: ScanWizard dual-image flow | Frontend | Backend API update |
-| 2 | `POST /fields` accept `field_image` file | Backend | — |
-| 3 | `POST /scans` accept `field_image` + `leaf_image` | Backend | — |
-| 4 | `fields` table: add `field_image_url` column | Database | — |
-| 5 | Storage: `field-images` bucket + RLS | Database | — |
+| # | Task | Owner | Status |
+|---|------|-------|--------|
+| 1 | Phase 8.3: ScanWizard dual-image flow | Frontend | ✅ Done |
+| 2 | `POST /fields` accept `field_image` file | Backend | ✅ Done |
+| 3 | `POST /scans` accept `field_image` + `leaf_image` | Backend | ✅ Done |
+| 4 | `fields` table: add `field_image_url` column | Database | ✅ Done |
+| 5 | Storage: `field-images` bucket + RLS | Database | ✅ Done |
 
 ### Should-Do (quality / production readiness)
 
-| # | Task | Owner |
-|---|------|-------|
-| 6 | Phase 8.4: Remove Leaflet/Turf from package.json | Frontend |
-| 7 | Phase 9: Code splitting, lazy loading | Frontend |
-| 8 | Phase 10: Unit + integration tests (Vitest) | Frontend |
-| 9 | Phase 11: Accessibility (ARIA, keyboard nav) | Frontend |
-| 10 | Phase 13: Deployment (Vercel/Netlify) | Frontend |
-| 11 | ML routing: separate field image vs leaf image analysis | Backend + ML |
+| # | Task | Owner | Status |
+|---|------|-------|--------|
+| 6 | Phase 8.4: Remove Leaflet/Turf from package.json | Frontend | ✅ Done |
+| 7 | Phase 9: Code splitting, lazy loading | Frontend | ⬜ Pending |
+| 8 | Phase 10: Unit + integration tests (Vitest) | Frontend | ⬜ Pending |
+| 9 | Phase 11: Accessibility (ARIA, keyboard nav) | Frontend | ⬜ Pending |
+| 10 | Phase 13: Deployment (Vercel/Netlify) | Frontend | ⬜ Pending |
+| 11 | ML routing: separate field image vs leaf image analysis | Backend + ML | ⬜ Pending |
 
 ### Optional / Future
 
@@ -316,18 +326,18 @@ Frontend (P0) ──── POST /fields multipart ──────► Backend 
 
 ## ✅ Success Criteria (All Teams)
 
-- [ ] Users can register, login, land on sidebar dashboard
-- [ ] Users can upload drone/satellite images to create fields
-- [ ] Users can run a scan: field image + optional leaf image → analysis result
-- [ ] Leaf image triggers ML inference → deficiency diagnosis + confidence
-- [ ] Users can view prescription on Prescriptions tab
-- [ ] PDF export of prescription works
-- [ ] All API endpoints respond under 500ms (except ML inference)
-- [ ] 76+ backend tests passing
-- [ ] ML model 99% accuracy maintained
-- [ ] Database RLS blocks cross-user data access
-- [ ] App loads under 3s on 3G
-- [ ] Responsive on mobile + desktop
+- [x] Users can register, login, land on sidebar dashboard
+- [x] Users can upload drone/satellite images to create fields
+- [x] Users can run a scan: field image + optional leaf image → analysis result
+- [x] Leaf image triggers ML inference → deficiency diagnosis + confidence
+- [x] Users can view prescription on Prescriptions tab
+- [x] PDF export of prescription works
+- [x] All API endpoints respond under 500ms (except ML inference)
+- [x] 76+ backend tests passing
+- [x] ML model 99% accuracy maintained
+- [x] Database RLS blocks cross-user data access
+- [ ] App loads under 3s on 3G (pending deployment)
+- [x] Responsive on mobile + desktop
 
 ---
 
