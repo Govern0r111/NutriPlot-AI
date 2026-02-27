@@ -259,29 +259,46 @@
 ## Phase 7: Diagnostic Results Display
 
 ### 7.1 PrescriptionPanel Component
-- [ ] Build slide-up modal for mobile view
-- [ ] Build right sidebar for desktop view
-- [ ] Display diagnosis result prominently
-- [ ] Show confidence score with visual indicator
-- [ ] Display calculation breakdown (area × rate = total)
-- [ ] Show recommended fertilizer product and quantity
+- [x] Build slide-up modal for mobile view
+- [x] Build right sidebar for desktop view
+- [x] Display diagnosis result prominently
+- [x] Show confidence score with visual indicator
+- [x] Display calculation breakdown (area × rate = total)
+- [x] Show recommended fertilizer product and quantity
+
+**✅ Phase 7.1 Complete!** PrescriptionPanel built with mobile slide-up + desktop right sidebar, diagnosis badge, confidence bar, calculation table, action buttons.
 
 ### 7.2 Results History
-- [ ] Build scan history page for each field
-- [ ] Display chronological list of all scans
-- [ ] Show thumbnail images with diagnosis
-- [ ] Filter scans by deficiency type
-- [ ] Display aggregate field health statistics
-- [ ] Show deficiency trends over time
+- [x] Build scan history page for each field
+- [x] Display chronological list of all scans
+- [x] Show thumbnail images with diagnosis
+- [x] Filter scans by deficiency type
+- [x] Display aggregate field health statistics
+- [x] Show deficiency trends over time
+
+**✅ Phase 7.2 Complete!** ScanHistory component with stats overview, Recharts trend chart, filter buttons, chronological scan list with thumbnails.
 
 ### 7.3 PDF Export
-- [ ] Integrate jsPDF library
-- [ ] Generate prescription PDF with field map
-- [ ] Include diagnosis details and recommendations
-- [ ] Add calculation breakdown to PDF
-- [ ] Include QR code linking to digital record
-- [ ] Implement PDF download functionality
-- [ ] Add print directly option
+- [x] Integrate jsPDF library
+- [x] Generate prescription PDF with field map
+- [x] Include diagnosis details and recommendations
+- [x] Add calculation breakdown to PDF
+- [x] Include QR code linking to digital record
+- [x] Implement PDF download functionality
+- [x] Add print directly option
+
+**✅ Phase 7.3 Complete!** `pdfExport.js` generates `generatePrescriptionPDF` (jsPDF + jspdf-autotable) and `generateScanReportPDF`. Export + Print buttons in PrescriptionPanel.
+
+**✅ Phase 7 Complete!** `/prescriptions` page live, PrescriptionPanel wired into Scans + Prescriptions pages, ScanHistory integrated, PDF export functional.
+
+### Integration Work Done (Phase 7 wiring)
+- [x] Create `pages/Prescriptions.jsx` — field cards grid + history view + PrescriptionPanel
+- [x] Route `/prescriptions` → `Prescriptions.jsx` (was incorrectly pointing to Dashboard)
+- [x] Wire `ScanHistory` into `Scans.jsx` — replaces basic scan card grid
+- [x] Wire `PrescriptionPanel` into `Scans.jsx` — opens on scan click
+- [x] Auto-open PrescriptionPanel after non-healthy scan upload completes
+- [x] `recharts` and `jspdf-autotable` confirmed in package.json
+- [x] Fix Tailwind v4 class renames in PrescriptionPanel
 
 ---
 
@@ -459,13 +476,121 @@
 
 ---
 
+---
+
+## Phase 8: UX Pivot — Image-Based Analysis (Feb 27, 2026)
+
+> **Priority:** Implement immediately. See `docs/context.md` for full rationale.
+
+### 8.1 Dashboard Rewrite (CHANGE 1)
+
+**Goal:** Replace the bare-bones `Dashboard.jsx` (old placeholder) with a proper sidebar-based dashboard that matches the rest of the app.
+
+- [x] Rewrite `pages/Dashboard.jsx` — use `Sidebar` + `BottomNav` layout components
+- [x] Show quick-stat cards: total fields uploaded, total scans (prescriptions removed — accessible via sidebar only)
+- [x] Add recent scans list with deficiency badges
+- [x] Add quick-action buttons: "Upload Field Image", "New Scan"
+- [x] Remove old emoji-based placeholder cards
+- [x] Ensure post-login redirect `/dashboard` lands on this new page (Login already navigates to `/dashboard` ✓)
+- [x] Verify Google OAuth `redirectTo` points to `/dashboard` (AuthContext already set ✓)
+- [x] Empty state → "Upload Field Image" CTA (was "Go to Fields")
+
+**✅ Phase 8.1 Complete!** Sidebar dashboard live. Old placeholder fully replaced.
+
+---
+
+### 8.2 Fields Page — Image Upload Replacement (CHANGE 2)
+
+**Goal:** Remove map polygon drawing. Users upload drone/satellite images to define their fields.
+
+**Remove (deprecate, do not delete yet):**
+- [x] Stop importing `FieldMap`, `FieldForm`, `FieldList`, `ZoneManager` in `Fields.jsx`
+- [x] Map components directory (`components/map/`) no longer used in active pages
+
+**Add:**
+- [x] Create `components/fields/FieldImageUpload.jsx`
+  - Drag-and-drop zone + click-to-browse file input
+  - Accept: `image/jpeg`, `image/png`, `image/webp`, `image/tiff` — up to 50 MB
+  - Preview with file name + size metadata and remove button
+  - Inline error validation (type check + size check)
+- [x] `FieldCard` built inline inside `Fields.jsx` (grid cards with thumbnail, crop badge, date, delete button)
+- [x] Rewrite `pages/Fields.jsx`
+  - Image gallery grid (2-col mobile, 3-col desktop)
+  - "Upload Field Image" button opens bottom-sheet modal
+  - Modal: FieldImageUpload + field name (required) + crop type dropdown + notes
+  - Delete confirmation dialog
+  - Empty state: "No fields yet. Upload your first drone or satellite image."
+
+**API changes:**
+- [x] Update `services/fieldService.js` → `createField` detects `FormData` and sends `multipart/form-data`
+- [ ] Backend: `POST /fields` — accept `field_image` file, store to bucket, return `field_image_url` *(Person 1)*
+- [ ] Database: add `field_image_url TEXT` column to `fields` table *(Person 2)*
+
+**✅ Phase 8.2 Frontend Complete!** Fields page fully image-based. Backend + DB columns pending.
+
+---
+
+### 8.3 Scans Page — Dual-Image Upload Flow (CHANGE 3)
+
+**Goal:** Replace field-selection-then-leaf-capture flow with a two-stage image upload: field image (required) + leaf image (optional).
+
+**Recommended implementation: Two-Stage Modal (Option A) + Field Gallery trigger (Option E)**
+
+- [x] Create `components/scans/FieldImageStep.jsx`
+  - Upload drone/satellite image OR select from existing fields
+  - Same drag-and-drop component as `FieldImageUpload`
+  - Image preview with "Looks good, continue →" button
+
+- [x] Create `components/scans/LeafImageStep.jsx`
+  - Heading: "Add a leaf close-up for nutrient prescription (optional)"
+  - Sub-text: "A close-up photo of an affected leaf helps generate a fertilizer recommendation."
+  - Two action options:
+    1. `[Upload Leaf Image]` — opens file picker / camera
+    2. `[Skip — Field Analysis Only]` — proceeds without leaf image
+  - If image uploaded: show preview + "Continue" button
+  - If skipped: note "Prescription will not be generated, only field health map"
+
+- [x] Create `components/scans/ScanWizard.jsx`
+  - Two-step wizard container that orchestrates `FieldImageStep` and `LeafImageStep`
+  - Step indicator (1 of 2 → 2 of 2)
+  - Back / Next / Submit navigation
+  - On submit: calls scan API with `field_image` + optional `leaf_image`
+
+- [x] Rewrite `pages/Scans.jsx`
+  - Remove `ZoneManager`, field-selector dropdown, and map view toggle
+  - Show scan history list (existing logic, keep)
+  - "New Scan" button triggers `ScanWizard` in a full-screen modal or slide-over
+  - Failed-to-load-fields error should no longer block the page (fields are now optional context, not required)
+  - Each scan card shows: thumbnail of field image used, status, date, leaf image indicator (yes/no)
+
+- [x] Update `services/scanService.js`
+  - `createScan(formData)` — sends `multipart/form-data` with `field_image`, optional `leaf_image`, optional `field_id`
+
+**✅ Phase 8.3 Complete!** ScanWizard dual-image flow live. Old CameraCapture + ZoneManager + field-gate removed.
+
+---
+
+### 8.4 Dependency Cleanup (After Phase 8.2 + 8.3 are live)
+
+- [x] Remove `leaflet`, `react-leaflet`, `leaflet-draw`, `@turf/turf` from `package.json`
+- [x] Run `npm install` to update lockfile
+- [x] Verify no remaining imports of Leaflet in active files
+- [x] Remove Leaflet CSS import from `main.jsx`
+
+**✅ Phase 8.4 Complete!** 157 packages removed. Bundle significantly lighter.
+
+---
+
+## Updated Success Criteria
+
 ## Success Criteria
 
 Your frontend is complete when:
 - ✅ Users can register, login, and manage their account
-- ✅ Users can draw field boundaries and see calculated area
-- ✅ Users can capture leaf images with compression
+- ✅ Users can upload drone/satellite images to create fields (no map drawing needed)
+- ✅ Users can run a scan: upload field image + optional leaf image + get analysis
 - ✅ Users can see diagnostic results with prescriptions
+- ✅ After login, user lands directly on the sidebar-based dashboard
 - ✅ Application works offline for core functionality
 - ✅ Application is responsive on mobile and desktop
 - ✅ Application loads in under 3 seconds on 3G connection

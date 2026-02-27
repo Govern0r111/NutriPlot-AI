@@ -11,8 +11,15 @@ This module provides REST API endpoints for:
 """
 
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File, Form
 from sqlalchemy.orm import Session
+
+from services.storage_service import StorageService
+from config import settings
+import json as _json
+import logging
+
+logger = logging.getLogger(__name__)
 
 from schemas.field import (
     FieldCreate,
@@ -53,53 +60,84 @@ router = APIRouter(
     response_model=FieldResponse,
     status_code=status.HTTP_201_CREATED,
     summary="Create a new field",
-    description="Create a new agricultural field with geospatial boundary. "
-                "Automatically calculates area using PostGIS."
+    description="Create a new agricultural field. Accepts multipart/form-data. "
+                "Boundary coordinates and field image are both optional."
 )
 async def create_field(
-    field_data: FieldCreate,
+    name: str = Form(..., description="Field name"),
+    crop_type: Optional[str] = Form(None, description="Type of crop planted"),
+    soil_type: Optional[str] = Form(None, description="Soil classification"),
+    description: Optional[str] = Form(None, description="Field description"),
+    notes: Optional[str] = Form(None, description="Additional notes"),
+    coordinates: Optional[str] = Form(None, description="JSON array of [lng, lat] pairs (optional)"),
+    field_image: Optional[UploadFile] = File(None, description="Field overview image (optional)"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
     """
-    Create a new field with the following:
-    
+    Create a new field via multipart form upload:
+
     - **name**: Field name (required)
-    - **crop_type**: Type of crop being grown
-    - **soil_type**: Soil classification
-    - **coordinates**: Array of [longitude, latitude] pairs forming a polygon
-    
-    The API will:
-    - Validate polygon geometry (min 3 points, no self-intersection)
-    - Auto-close polygon if needed
-    - Calculate area in acres and hectares using PostGIS
-    - Store boundary as PostGIS POLYGON
-    
-    Returns the created field with calculated area and GeoJSON boundary.
+    - **coordinates**: JSON string – array of [lng, lat] pairs (optional)
+    - **field_image**: Image file showing the field (optional)
+    - Other metadata fields: crop_type, soil_type, description, notes
     """
-    # Validate field name (Phase 12.2 - Input Validation)
-    field_data.name = validate_field_name(field_data.name)
-    
-    # Validate crop type (Phase 12.2 - Input Validation)
-    field_data.crop_type = validate_crop_type(field_data.crop_type)
-    
-    # Validate polygon coordinates (Phase 12.2 - Coordinate Validation)
-    field_data.coordinates = validate_polygon_coordinates(field_data.coordinates)
-    
-    # Sanitize optional fields
-    if field_data.soil_type:
-        field_data.soil_type = sanitize_string(field_data.soil_type, max_length=50)
-    
-    # Create field using service
+    # Parse optional coordinates JSON string
+    coords_list = None
+    if coordinates:
+        try:
+            coords_list = _json.loads(coordinates)
+        except Exception:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="coordinates must be a valid JSON array of [lng, lat] pairs"
+            )
+
+    # Build validated FieldCreate object
+    try:
+        field_data = FieldCreate(
+            name=validate_field_name(name),
+            crop_type=validate_crop_type(crop_type),
+            soil_type=sanitize_string(soil_type, max_length=50) if soil_type else None,
+            description=description,
+            notes=notes,
+            coordinates=coords_list
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=str(e)
+        )
+
+    # Validate polygon coordinates if provided
+    if field_data.coordinates:
+        field_data.coordinates = validate_polygon_coordinates(field_data.coordinates)
+
+    # Create field in database
     field = FieldService.create_field(
         db=db,
         field_data=field_data,
         user_id=current_user.id
     )
-    
-    # Convert to response format with GeoJSON
+
+    # Upload field image to storage if provided
+    if field_image and field_image.filename:
+        try:
+            image_data = await field_image.read()
+            _, public_url = await StorageService.upload_image(
+                file_data=image_data,
+                filename=field_image.filename,
+                user_id=current_user.id,
+                bucket_name=settings.STORAGE_BUCKET_FIELDS
+            )
+            field.field_image_url = public_url
+            db.commit()
+            db.refresh(field)
+        except Exception as e:
+            # Non-fatal: field is created, image upload failed
+            logger.warning(f"Field image upload failed (field still created): {str(e)}")
+
     response_data = FieldService.field_to_response(field)
-    
     return FieldResponse(**response_data)
 
 

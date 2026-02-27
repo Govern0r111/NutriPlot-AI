@@ -23,7 +23,7 @@ class LocationPoint(BaseModel):
 
 class ScanBase(BaseModel):
     """Base scan schema"""
-    field_id: str = Field(..., description="UUID of the field where scan was taken")
+    field_id: Optional[str] = Field(None, description="UUID of the field (optional)")
 
 
 class ScanCreate(ScanBase):
