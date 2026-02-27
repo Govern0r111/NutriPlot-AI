@@ -79,6 +79,26 @@ export const getScan = async (scan_id) => {
 };
 
 /**
+ * Create a new scan with multipart form data (field_image + optional leaf_image).
+ * This replaces / wraps uploadScan for the wizard flow.
+ * @param {FormData} formData - Must include 'image' (leaf) or 'field_image', optional 'field_id'
+ * @param {Function} [onUploadProgress] - Progress callback
+ * @returns {Promise<Object>} Scan data with ML prediction results
+ */
+export const createScan = async (formData, onUploadProgress) => {
+  const response = await api.post('/scans', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    onUploadProgress: (progressEvent) => {
+      if (onUploadProgress && progressEvent.total) {
+        const pct = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+        onUploadProgress(pct);
+      }
+    },
+  });
+  return response.data;
+};
+
+/**
  * Delete a scan
  * @param {string} scan_id - Scan UUID
  * @returns {Promise<Object>} Deletion confirmation
@@ -101,6 +121,7 @@ export const getScanStatistics = async (params = {}) => {
 
 export default {
   uploadScan,
+  createScan,
   getScans,
   getScan,
   deleteScan,

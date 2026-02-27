@@ -17,7 +17,7 @@ from PIL import Image
 import logging
 
 from config import settings
-from utils.supabase_client import get_supabase_client
+from utils.supabase_client import get_supabase
 from utils.retry import retry_storage_upload
 
 logger = logging.getLogger(__name__)
@@ -126,7 +126,7 @@ class StorageService:
             bucket_name = settings.STORAGE_BUCKET_SCANS
         
         # Get Supabase client
-        supabase = get_supabase_client()
+        supabase = get_supabase()
         
         # Upload with retry logic
         last_error = None
@@ -326,7 +326,7 @@ class StorageService:
             if bucket_name is None:
                 bucket_name = settings.STORAGE_BUCKET_SCANS
             
-            supabase = get_supabase_client()
+            supabase = get_supabase()
             
             supabase.storage.from_(bucket_name).remove([file_path])
             

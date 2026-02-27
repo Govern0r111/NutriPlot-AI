@@ -18,9 +18,10 @@ const Login = () => {
 
     try {
       await login(email, password);
-      navigate('/dashboard');
+      navigate('/dashboard', { replace: true });
     } catch (err) {
-      setError(err.response?.data?.detail || 'Failed to login. Please try again.');
+      // Supabase errors use err.message; axios errors use err.response.data.detail
+      setError(err.message || err.response?.data?.detail || 'Failed to login. Please try again.');
     } finally {
       setLoading(false);
     }

@@ -10,6 +10,7 @@ import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
 import Fields from './pages/Fields';
 import Scans from './pages/Scans';
+import Prescriptions from './pages/Prescriptions';
 
 function App() {
   return (
@@ -57,7 +58,7 @@ function App() {
               path="/prescriptions"
               element={
                 <ProtectedRoute>
-                  <Dashboard />
+                  <Prescriptions />
                 </ProtectedRoute>
               }
             />

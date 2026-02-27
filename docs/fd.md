@@ -1,8 +1,23 @@
 # Frontend Development Specification - NutriPlot AI
 
+---
+
+## ⚠️ REVISION — February 27, 2026 (UX Pivot)
+
+This document has been updated to reflect a major product direction change.
+
+**What changed:**
+1. **No more map boundary drawing.** The Leaflet / leaflet-draw / Turf.js map polygon flow for defining field boundaries has been removed. Users now upload drone or satellite images directly to represent their field.
+2. **Post-login redirect fixed.** After login, users land on `/dashboard` with the full sidebar layout, not the old placeholder page.
+3. **New dual-image scan flow.** Users upload a field (drone/satellite) image first. They are then offered the option to add a close-up leaf photo for nutrient prescription generation — or skip to field-health-only analysis.
+
+**See `docs/context.md` for complete change descriptions, rationale, alternative approaches, and implementation order.**
+
+---
+
 ## Your Role: Frontend Architecture Lead
 
-You are responsible for building the entire user-facing interface of NutriPlot AI. This encompasses the visual design, user interactions, geospatial mapping components, camera integration, and the complete user experience flow. Your work will be the primary touchpoint between farmers and the advanced technology running behind the scenes.
+You are responsible for building the entire user-facing interface of NutriPlot AI. This encompasses the visual design, user interactions, image upload components, camera integration, and the complete user experience flow. Your work will be the primary touchpoint between farmers and the advanced technology running behind the scenes.
 
 ---
 
@@ -16,11 +31,11 @@ Your primary framework will be React.js, specifically utilizing Vite as the buil
 
 The styling architecture will be built entirely on Tailwind CSS. This utility-first CSS framework allows for rapid prototyping of responsive grid layouts, which is essential given that your application must function seamlessly across mobile devices (used in the field) and desktop computers (used for farm management and planning). Tailwind's just-in-time compiler will ensure that your production bundle only includes the CSS classes you actually use, keeping the application lightweight.
 
-### Mapping and Geospatial Visualization Engine
+### ~~Mapping and Geospatial Visualization Engine~~ — REMOVED (Feb 27, 2026)
 
-For the interactive mapping functionality, you will integrate React-Leaflet as a wrapper around the Leaflet.js library. This choice is strategic because Leaflet is completely free and open-source, unlike proprietary alternatives that require credit card verification and API keys. You will be connecting this to OpenStreetMap tile servers, which provide global map coverage without usage limits for reasonable traffic volumes.
+> **DEPRECATED:** React-Leaflet, leaflet-draw, and Turf.js are no longer used for the primary field-definition workflow. Do not add new code against these libraries. Existing components in `components/map/` are kept for reference but should not be imported in new pages.
 
-The critical advantage of Leaflet for your use case is its plugin ecosystem. You will need the leaflet-draw plugin specifically, which enables users to draw custom polygons directly onto the map interface. This is how farmers will define their field boundaries.
+**Replacement:** Users upload drone or satellite images directly. The image IS the field definition. No polygon drawing required. See the **FieldImageUpload Component** section below.
 
 ### State Management Architecture
 
@@ -62,21 +77,36 @@ For displaying data—particularly critical numbers like fertilizer dosages, are
 
 ## Critical Component Architecture
 
-### The FieldMap Component - Geospatial Interface Layer
+### ~~The FieldMap Component~~ — REPLACED (Feb 27, 2026)
 
-This is the most technically complex component in your entire application. It is not simply displaying a map; it is providing a sophisticated geospatial data capture interface.
+> **REPLACED BY:** `FieldImageUpload` component below. The FieldMap polygon drawing interface is no longer the primary field-definition method.
 
-#### Initial Map Positioning and User Context
+---
 
-When the FieldMap component first mounts, it must immediately attempt to center the map on the user's current physical location. This is achieved through the browser's native Geolocation API (navigator.geolocation.getCurrentPosition). 
+### The FieldImageUpload Component — Primary Field Definition Interface
 
-However, you must handle multiple failure scenarios gracefully. The user might deny location permissions, or they might be accessing the application from a desktop computer before heading to the field. In these cases, implement a fallback that either prompts the user to manually search for their location or defaults to a reasonable country-level zoom that allows them to navigate to their region.
+This is the entry point for adding a new field. Instead of drawing on a map, the user uploads an aerial image that represents their field.
 
-The location accuracy you receive from the browser can vary significantly—from within a few meters to hundreds of meters depending on whether GPS is available or the system is falling back to IP-based geolocation. Display this accuracy radius to the user so they understand the precision of their starting position.
+#### Supported Image Types
 
-#### Interactive Polygon Drawing Tool
+Accept `image/jpeg`, `image/png`, `image/webp`, and `image/tiff`. Drone images are often exported as high-resolution JPEGs or GeoTIFFs. Maximum file size: 50 MB (drone images can be large).
 
-The core functionality requires integrating the Leaflet Draw plugin. This adds a drawing toolbar to your map interface with tools for creating rectangles, polygons, circles, and polylines.
+#### Upload Interface
+
+Implement a drag-and-drop zone with a clear visual drop target. A click anywhere in the zone opens the native file picker. On mobile, this also allows selecting from camera roll (which may contain drone app exports).
+
+After selection, display:
+- Full preview of the image (fit to container, aspect ratio preserved)
+- File name, size, and detected resolution
+- A form below for: field name, crop type, location label (text, not coordinates), and notes
+
+#### Image Compression
+
+Drone images can be 20–50 MB. Apply the same browser-image-compression pipeline used for leaf images. Target max dimension 2048px for field images (higher than leaf images because spatial detail matters). Compress to ~85% quality JPEG.
+
+#### Interactive Polygon Drawing Tool (DEPRECATED)
+
+> This section kept for historical reference only. Do NOT implement for new fields flow.
 
 For your specific use case, you will primarily enable the polygon tool. The user workflow is: they tap a series of points on the map to define the corners and edges of their field. As they add each point, Leaflet Draw displays a dynamic line showing where the next edge would be drawn. Once they close the polygon (by clicking back to the starting point or using the "Finish" button), the polygon becomes a fixed shape.
 
@@ -102,39 +132,55 @@ Be aware that caching an entire region's worth of tiles would consume massive st
 
 ---
 
-### The ZoneManager Component - Spatial Organization Layer
+### ~~The ZoneManager Component~~ — DEPRECATED (Feb 27, 2026)
 
-Agricultural fields are not uniform. Different areas may have different soil conditions, sun exposure, drainage patterns, and ultimately, different plant health. Rather than treating an entire field as a single unit, your application implements a zone-based approach.
+> **DEPRECATED:** ZoneManager relied on a drawn polygon boundary to place zones inside. Since polygon drawing has been removed, ZoneManager is no longer used in active pages. Keep the file for reference.
 
-#### Zone Definition Interface
+---
 
-Once a user has drawn their field boundary polygon, the ZoneManager component allows them to subdivide this area for more granular analysis.
+### The ScanWizard Component — Dual-Image Upload Flow
 
-You can implement this in two ways:
+This replaces the ZoneManager as the primary analysis trigger. It orchestrates a two-step upload process.
 
-First approach: Automatic grid subdivision. You can programmatically divide the polygon into a grid of smaller zones. Use Turf.js's turf.hexGrid() or turf.squareGrid() functions to generate this automatically. Display these zones as semi-transparent overlays within the field boundary. This is efficient for users who want to systematically sample their field.
+#### Step 1 — Field Image (Required)
 
-Second approach: Manual pin placement. Provide a "Drop Pin" tool that allows users to tap anywhere within their field boundary to mark specific points of interest. This is more flexible and allows users to focus on areas where they've observed visible problems or want to do comparative sampling.
+User uploads (or selects from previously uploaded fields) a drone or satellite image. This image is the subject of the field health analysis.
 
-#### Zone State Management and Visual Feedback
+- Show large drag-and-drop upload zone
+- Allow selecting from existing field library (link to Fields page)
+- Display preview with "Looks good, continue →" confirmation
 
-Each zone or pin needs to maintain its own state that reflects the diagnostic workflow:
+#### Step 2 — Leaf Image (Optional)
 
-Initial state (gray/neutral): The zone has been created but no image has been captured yet.
+Heading: "Want a fertilizer prescription? Add a leaf close-up."
 
-Processing state (yellow/amber): An image has been uploaded and is currently being analyzed by the backend AI system. Display a subtle spinner or pulsing animation.
+Sub-text explanation: "A close-up photo of an affected leaf helps the AI generate a specific fertilizer recommendation."
 
-Healthy state (green): Analysis is complete and no deficiency was detected.
+Two clearly labelled options:
+1. **[Upload Leaf Image]** — opens file picker or camera capture
+2. **[Skip — Field Analysis Only]** — proceeds without leaf image
 
-Deficient state (red): A nutrient deficiency has been identified. The zone should display not just the red indicator but also a badge or icon indicating the specific deficiency type (N for Nitrogen, P for Phosphorus, K for Potassium).
+If the user chooses Skip, a subtle note is shown in the results: "Prescription not generated — no leaf image provided."
 
-This visual encoding allows a farmer to understand the health status of their entire field at a glance. They can identify clusters of deficiency, which might indicate drainage problems or other spatial patterns.
+#### Step Indicators
+
+Show a simple "Step 1 of 2" / "Step 2 of 2" progress indicator. Include a Back button on Step 2. Submit is available on Step 2 regardless of whether a leaf image was added.
+
+#### Zone State Management (Retained Concept)
+
+Scan results still carry a visual health state:
+- **Processing** (amber pulsing): backend is analyzing
+- **Healthy** (green): no deficiency detected in field image
+- **Deficient** (red): deficiency detected; badge shows type (N, P, K)
+- **Prescription Available** (blue): leaf image was provided and prescription generated
+
+These states are shown on scan cards in the Scans history list.
 
 ---
 
 ### The CameraCapture Component - Image Acquisition Interface
 
-This component handles one of the most critical user interactions: capturing the leaf images that will be analyzed.
+This component handles image capture for **leaf images** (close-up, Step 2 of ScanWizard). Drone/satellite images are uploaded from files, not captured with the camera.
 
 #### Mobile-First Camera Integration
 

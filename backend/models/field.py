@@ -60,6 +60,11 @@ class Field(Base, TimestampMixin, SoftDeleteMixin):
         nullable=True
     )
     
+    field_image_url = Column(
+        Text,
+        nullable=True
+    )
+    
     # Geospatial data - Field boundary as polygon
     # SRID 4326 = WGS84 (standard lat/lng coordinates)
     boundary = Column(
@@ -68,7 +73,7 @@ class Field(Base, TimestampMixin, SoftDeleteMixin):
             srid=4326,
             spatial_index=True
         ),
-        nullable=False
+        nullable=True
     )
     
     # Calculated area fields
