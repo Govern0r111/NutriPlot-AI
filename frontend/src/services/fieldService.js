@@ -6,16 +6,16 @@ import api from './api';
 
 /**
  * Create a new field
- * @param {Object} fieldData - Field data
- * @param {string} fieldData.name - Field name
- * @param {string} [fieldData.crop_type] - Crop type
- * @param {string} [fieldData.soil_type] - Soil type
- * @param {Array<Array<number>>} fieldData.coordinates - Boundary coordinates [[lat, lng], ...]
- * @param {string} [fieldData.description] - Field description
+ * Accepts either a plain object or a FormData instance.
+ * When a FormData is passed (image upload), sets multipart content-type automatically.
+ * @param {Object|FormData} fieldData - Field data or FormData with field_image file
  * @returns {Promise<Object>} Created field data
  */
 export const createField = async (fieldData) => {
-  const response = await api.post('/fields', fieldData);
+  const isFormData = fieldData instanceof FormData;
+  const response = await api.post('/fields', fieldData, {
+    headers: isFormData ? { 'Content-Type': 'multipart/form-data' } : {},
+  });
   return response.data;
 };
 

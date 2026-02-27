@@ -7,6 +7,8 @@ from schemas.auth import UserCreate, UserLogin, GoogleAuthRequest, UserResponse
 from fastapi import HTTPException, status
 from typing import Dict, Any
 import logging
+import base64
+from jose import jwt, JWTError
 
 logger = logging.getLogger(__name__)
 
@@ -204,32 +206,67 @@ class AuthService:
     @staticmethod
     async def get_user_by_token(access_token: str) -> Any:
         """
-        Get user details from access token
+        Validate a Supabase access token locally using the JWT secret.
+        This avoids outbound SSL calls to the Supabase Auth API.
         
         Args:
-            access_token: User's access token
+            access_token: Supabase user access token (JWT)
             
         Returns:
-            User object
+            A user-like object with id, email, user_metadata, app_metadata
         """
         try:
-            supabase = get_supabase()
+            from config import settings
             
-            # Get user from token
-            response = supabase.auth.get_user(access_token)
-            
-            if not response.user:
+            if not settings.SUPABASE_JWT_SECRET:
                 raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid or expired token"
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail="SUPABASE_JWT_SECRET not configured"
                 )
             
-            return response.user
+            # Decode and verify the JWT locally — no network call needed
+            payload = jwt.decode(
+                access_token,
+                settings.SUPABASE_JWT_SECRET,
+                algorithms=["HS256"],
+                options={"verify_aud": False},
+            )
             
+            user_id = payload.get("sub")
+            if not user_id:
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid token: missing subject claim"
+                )
+            
+            logger.debug(f"Token validated locally for user: {payload.get('email')}")
+            
+            # Return a lightweight user-like object matching the Supabase User interface
+            class TokenUser:
+                def __init__(self, sub, email, user_metadata, app_metadata):
+                    self.id = sub
+                    self.email = email
+                    self.user_metadata = user_metadata or {}
+                    self.app_metadata = app_metadata or {}
+            
+            return TokenUser(
+                sub=user_id,
+                email=payload.get("email", ""),
+                user_metadata=payload.get("user_metadata", {}),
+                app_metadata=payload.get("app_metadata", {}),
+            )
+            
+        except JWTError as e:
+            logger.error(f"JWT validation error: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or expired token",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
         except HTTPException:
             raise
         except Exception as e:
-            logger.error(f"Get user error: {str(e)}")
+            logger.error(f"Get user error: {type(e).__name__}: {str(e)}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Authentication required"
