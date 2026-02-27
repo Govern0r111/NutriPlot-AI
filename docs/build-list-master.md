@@ -262,11 +262,9 @@ The original map polygon–drawing flow has been fully replaced with direct imag
 - **Memory:** 751 MB peak
 - **Files:** `nutriplot_model_v1.h5` + `nutriplot_model_v1.keras` + `model_info.json`
 
-### ⚠️ Pending ML Considerations (UX Pivot)
+### ✅ ML Routing — UX Pivot Complete
 
-- [ ] Field image (drone/satellite) analysis: current model classifies **leaf** images. The backend now stores field images separately (`field-images` bucket, `field_image_url` column) and only runs ML inference on leaf images. Routing is correctly separated at the route level. Future work:
-  - Add a separate drone/satellite analysis pipeline if required
-  - **No action needed for current MVP** — field image is stored as reference only; leaf image drives ML inference
+- [x] Field image (drone/satellite) analysis: current model classifies **leaf** images. The backend stores field images separately (`field-images` bucket, `field_image_url` column) and only runs ML inference on leaf images. Routing is correctly separated at the route level. ✅ MVP complete — field image stored as reference only; leaf image drives ML inference. Future: add drone/satellite analysis pipeline if required.
 
 ---
 
@@ -311,7 +309,7 @@ Frontend (P0) ──── POST /fields multipart ──────► Backend 
 | 8 | Phase 10: Unit + integration tests (Vitest) | Frontend | ⬜ Pending |
 | 9 | Phase 11: Accessibility (ARIA, keyboard nav) | Frontend | ⬜ Pending |
 | 10 | Phase 13: Deployment (Vercel/Netlify) | Frontend | ⬜ Pending |
-| 11 | ML routing: separate field image vs leaf image analysis | Backend + ML | ⬜ Pending |
+| 11 | ML routing: separate field image vs leaf image analysis | Backend + ML | ✅ Done |
 
 ### Optional / Future
 
