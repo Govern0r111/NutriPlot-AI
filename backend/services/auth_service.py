@@ -8,7 +8,7 @@ from fastapi import HTTPException, status
 from typing import Dict, Any
 import logging
 import base64
-from jose import jwt, JWTError
+import jwt as pyjwt
 
 logger = logging.getLogger(__name__)
 
@@ -225,9 +225,11 @@ class AuthService:
                 )
             
             # Decode and verify the JWT locally — no network call needed
-            payload = jwt.decode(
+            # Supabase signs tokens with the base64-decoded secret bytes
+            secret_bytes = base64.b64decode(settings.SUPABASE_JWT_SECRET)
+            payload = pyjwt.decode(
                 access_token,
-                settings.SUPABASE_JWT_SECRET,
+                secret_bytes,
                 algorithms=["HS256"],
                 options={"verify_aud": False},
             )
@@ -256,7 +258,7 @@ class AuthService:
                 app_metadata=payload.get("app_metadata", {}),
             )
             
-        except JWTError as e:
+        except pyjwt.PyJWTError as e:
             logger.error(f"JWT validation error: {e}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
