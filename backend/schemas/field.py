@@ -33,16 +33,18 @@ class FieldCreate(FieldBase):
     Requires field boundary as array of coordinate pairs
     Coordinates must form a valid closed polygon
     """
-    coordinates: List[List[float]] = Field(
-        ...,
+    coordinates: Optional[List[List[float]]] = Field(
+        None,
         min_length=3,
-        description="Array of [lng, lat] coordinate pairs forming polygon boundary"
+        description="Array of [lng, lat] coordinate pairs forming polygon boundary (optional)"
     )
     
     @field_validator('coordinates')
     @classmethod
     def validate_coordinates(cls, v):
         """Validate coordinate array"""
+        if v is None:
+            return v
         if len(v) < 3:
             raise ValueError("Polygon must have at least 3 points")
         
@@ -70,6 +72,8 @@ class FieldCreate(FieldBase):
     @model_validator(mode='after')
     def validate_polygon(self):
         """Additional polygon validation"""
+        if self.coordinates is None:
+            return self
         from shapely.geometry import Polygon
         from shapely.validation import explain_validity
         
@@ -182,6 +186,7 @@ class FieldResponse(FieldBase):
     
     # Computed fields
     scan_count: Optional[int] = Field(None, description="Total number of scans")
+    field_image_url: Optional[str] = None
     
     class Config:
         from_attributes = True
@@ -224,6 +229,7 @@ class FieldListItem(BaseModel):
     area_acres: Optional[float] = None
     area_hectares: Optional[float] = None
     scan_count: Optional[int] = 0
+    field_image_url: Optional[str] = None
     created_at: datetime
     
     class Config:

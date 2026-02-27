@@ -62,15 +62,16 @@ class FieldService:
         # - Coordinate ranges
         # - Shapely validation (self-intersection, valid geometry)
         
-        # Convert coordinates to PostGIS geometry
-        geometry = coordinates_to_geometry(field_data.coordinates)
-        
-        # Calculate area using PostGIS (more accurate than Shapely)
-        area_sqm = calculate_area_postgis(db, geometry)
-        
-        # Convert to acres and hectares
-        area_acres = area_sqm / 4046.86  # 1 acre = 4046.86 m²
-        area_hectares = area_sqm / 10000  # 1 hectare = 10,000 m²
+        # Convert coordinates to PostGIS geometry (if provided)
+        if field_data.coordinates:
+            geometry = coordinates_to_geometry(field_data.coordinates)
+            area_sqm = calculate_area_postgis(db, geometry)
+            area_acres = round(area_sqm / 4046.86, 2)
+            area_hectares = round(area_sqm / 10000, 2)
+        else:
+            geometry = None
+            area_acres = None
+            area_hectares = None
         
         # Create field instance
         field = Field(
@@ -81,8 +82,8 @@ class FieldService:
             description=field_data.description,
             notes=field_data.notes,
             boundary=geometry,
-            area_acres=round(area_acres, 2),
-            area_hectares=round(area_hectares, 2)
+            area_acres=area_acres,
+            area_hectares=area_hectares
         )
         
         db.add(field)
@@ -267,6 +268,7 @@ class FieldService:
             "boundary": field.get_boundary_geojson(),  # GeoJSON format
             "center": field.get_center_point(),  # [lng, lat]
             "scan_count": field.scan_count,
+            "field_image_url": getattr(field, 'field_image_url', None),
             "created_at": field.created_at.isoformat() if field.created_at else None,
             "updated_at": field.updated_at.isoformat() if field.updated_at else None
         }
