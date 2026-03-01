@@ -233,6 +233,7 @@ class AuthService:
                             self.email = getattr(u, 'email', '') or ''
                             self.user_metadata = getattr(u, 'user_metadata', {}) or {}
                             self.app_metadata = getattr(u, 'app_metadata', {}) or {}
+                            self.created_at = getattr(u, 'created_at', None)
 
                     return TokenUser(user)
             except Exception as api_err:
@@ -288,6 +289,7 @@ class AuthService:
                     self.email = email
                     self.user_metadata = user_metadata or {}
                     self.app_metadata = app_metadata or {}
+                    self.created_at = None  # not available in JWT payload fallback
 
             return TokenUser(
                 sub=user_id,

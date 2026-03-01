@@ -2,6 +2,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Home, Map, Camera, FileText, User, LogOut } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
+import Logo from '../Logo';
 
 const Sidebar = () => {
   const location = useLocation();
@@ -26,11 +27,8 @@ const Sidebar = () => {
   return (
     <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:bg-white lg:border-r lg:border-gray-200">
       {/* Logo/Brand */}
-      <div className="flex items-center gap-2 h-16 px-6 border-b border-gray-200">
-        <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center">
-          <span className="text-white font-bold text-lg">N</span>
-        </div>
-        <span className="font-bold text-xl text-gray-900">NutriPlot AI</span>
+      <div className="flex items-center h-16 px-5 border-b border-gray-200">
+        <Logo variant="banner" className="h-25 w-80" />
       </div>
 
       {/* Navigation */}
