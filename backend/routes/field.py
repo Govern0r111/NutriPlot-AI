@@ -97,7 +97,7 @@ async def create_field(
     try:
         field_data = FieldCreate(
             name=validate_field_name(name),
-            crop_type=validate_crop_type(crop_type),
+            crop_type=validate_crop_type(crop_type) if crop_type and crop_type.strip() else None,
             soil_type=sanitize_string(soil_type, max_length=50) if soil_type else None,
             description=description,
             notes=notes,

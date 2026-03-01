@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 52" fill="none">
+  <!-- ── Mark (52×52) ── -->
+  <rect width="52" height="52" rx="11" fill="#16a34a"/>
+  <rect x="1.5" y="1.5" width="49" height="49" rx="10" stroke="white" stroke-opacity="0.12" stroke-width="1.2"/>
+  <!-- Leaf body -->
+  <path d="M26 45C14 37 12 20 26 8C40 20 38 37 26 45Z" fill="white" opacity="0.95"/>
+  <!-- Midrib -->
+  <line x1="26" y1="44" x2="26" y2="10" stroke="#4ade80" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Left vein -->
+  <path d="M26 22 Q19 18 15 13" stroke="#4ade80" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>
+  <!-- Right vein -->
+  <path d="M26 22 Q33 18 37 13" stroke="#4ade80" stroke-width="1.1" stroke-linecap="round" opacity="0.7"/>
+  <!-- Horizontal scan line -->
+  <line x1="12" y1="28" x2="40" y2="28" stroke="#4ade80" stroke-width="2" stroke-linecap="round"/>
+  <circle cx="12" cy="28" r="2" fill="#4ade80"/>
+  <circle cx="40" cy="28" r="2" fill="#4ade80"/>
+
+  <!-- ── Wordmark ── -->
+  <text
+    x="62" y="30"
+    font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
+    font-size="22"
+    font-weight="700"
+    letter-spacing="-0.3"
+    fill="#111827"
+  >NutriPlot</text>
+  <text
+    x="62" y="30"
+    font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
+    dx="127"
+    font-size="22"
+    font-weight="700"
+    fill="#16a34a"
+  > AI</text>
+
+  <!-- Tagline -->
+  <text
+    x="63" y="45"
+    font-family="system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif"
+    font-size="10"
+    font-weight="400"
+    fill="#6b7280"
+    letter-spacing="0.4"
+  >PRECISION AGRICULTURE</text>
+</svg>
