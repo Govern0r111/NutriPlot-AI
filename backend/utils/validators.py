@@ -166,10 +166,12 @@ def validate_field_name(name: str, max_length: int = 100) -> str:
             details={"length": len(name), "max_length": max_length}
         )
     
-    # Check for allowed characters (letters, numbers, spaces, hyphens, underscores)
-    if not re.match(r'^[a-zA-Z0-9\s\-_]+$', name):
+    # Check for allowed characters (letters, numbers, spaces, hyphens, underscores,
+    # dots, commas, apostrophes, parentheses — common in real field names)
+    if not re.match(r"^[a-zA-Z0-9\s\-_.,'()&/]+$", name):
         raise ValidationError(
-            "Field name contains invalid characters. Only letters, numbers, spaces, hyphens, and underscores allowed.",
+            "Field name contains invalid characters. "
+            "Letters, numbers, spaces and common punctuation ( - _ . , ' ( ) & / ) are allowed.",
             details={"value": name}
         )
     

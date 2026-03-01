@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Background: white rounded square (for use on dark/colored backgrounds) -->
+  <rect width="64" height="64" rx="14" fill="white"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="13" stroke="#16a34a" stroke-opacity="0.15" stroke-width="1.5"/>
+
+  <!-- Leaf body (green) -->
+  <path d="M32 56C18 46 15 25 32 10C49 25 46 46 32 56Z" fill="#16a34a" opacity="0.95"/>
+
+  <!-- Midrib (lighter green) -->
+  <line x1="32" y1="54" x2="32" y2="13" stroke="#4ade80" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Left vein -->
+  <path d="M32 28 Q24 24 20 18" stroke="#4ade80" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- Right vein -->
+  <path d="M32 28 Q40 24 44 18" stroke="#4ade80" stroke-width="1.4" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- Horizontal scan line -->
+  <line x1="16" y1="34" x2="48" y2="34" stroke="#15803d" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="16" cy="34" r="2.5" fill="#15803d"/>
+  <circle cx="48" cy="34" r="2.5" fill="#15803d"/>
+</svg>

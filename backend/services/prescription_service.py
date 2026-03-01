@@ -211,7 +211,7 @@ def analyze_field_health(
     db: Session,
     field_id: str,
     user_id: str,
-    min_scans: int = 3
+    min_scans: int = 1
 ) -> Tuple[List[DeficiencyAnalysis], Optional[str], float]:
     """
     Analyze field health based on scan data
@@ -487,7 +487,7 @@ def generate_prescription(
     field_id: str,
     user_id: str,
     include_cost: bool = True,
-    min_scans: int = 3
+    min_scans: int = 1
 ) -> PrescriptionResponse:
     """
     Generate complete prescription for a field

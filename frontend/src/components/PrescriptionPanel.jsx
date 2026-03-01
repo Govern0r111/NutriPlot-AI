@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { X, FileText, Download, Printer, TrendingUp, AlertCircle, CheckCircle, Droplet } from 'lucide-react';
+import { X, FileText, Download, Printer, TrendingUp, AlertCircle, CheckCircle, Droplet, Microscope } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { Button } from './ui/Button';
 import { Spinner } from './ui/Spinner';
@@ -13,14 +13,18 @@ import { generatePrescriptionPDF } from '../utils/pdfExport';
  * Mobile: Slide-up modal
  * Desktop: Right sidebar
  */
-const PrescriptionPanel = ({ fieldId, onClose, isOpen, className }) => {
+const PrescriptionPanel = ({ fieldId, onClose, isOpen, className, onScanNow }) => {
   const [prescription, setPrescription] = useState(null);
   const [field, setField] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [noScans, setNoScans] = useState(false);
 
   useEffect(() => {
     if (isOpen && fieldId) {
+      setPrescription(null);
+      setNoScans(false);
+      setError(null);
       fetchPrescriptionData();
     }
   }, [isOpen, fieldId]);
@@ -29,6 +33,7 @@ const PrescriptionPanel = ({ fieldId, onClose, isOpen, className }) => {
     try {
       setLoading(true);
       setError(null);
+      setNoScans(false);
       
       const [prescriptionData, fieldData] = await Promise.all([
         getPrescription(fieldId),
@@ -39,7 +44,16 @@ const PrescriptionPanel = ({ fieldId, onClose, isOpen, className }) => {
       setField(fieldData);
     } catch (err) {
       console.error('Failed to fetch prescription data:', err);
-      setError(err.response?.data?.detail || 'Failed to load prescription. Please try again.');
+      const detail = err.response?.data?.detail || '';
+      // Detect "no scans yet" vs a real error
+      if (
+        detail.toLowerCase().includes('insufficient scan') ||
+        detail.toLowerCase().includes('found 0 scans')
+      ) {
+        setNoScans(true);
+      } else {
+        setError(detail || 'Failed to load prescription. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -130,6 +144,29 @@ const PrescriptionPanel = ({ fieldId, onClose, isOpen, className }) => {
             </div>
           )}
 
+          {/* No scans yet — friendly empty state */}
+          {noScans && (
+            <div className="flex flex-col items-center justify-center py-12 text-center px-4">
+              <div className="w-16 h-16 rounded-full bg-green-100 flex items-center justify-center mb-4">
+                <Microscope className="w-8 h-8 text-green-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-1">No Scans Yet</h3>
+              <p className="text-sm text-gray-500 mb-5">
+                Scan a leaf from this field to get fertilizer and treatment recommendations.
+              </p>
+              {onScanNow && (
+                <Button
+                  onClick={() => { onClose(); onScanNow(); }}
+                  className="bg-green-600 hover:bg-green-700 text-white"
+                >
+                  <Microscope className="w-4 h-4 mr-2" />
+                  Scan a Leaf Now
+                </Button>
+              )}
+            </div>
+          )}
+
+          {/* Real error */}
           {error && (
             <div className="bg-red-50 border border-red-200 rounded-lg p-4">
               <div className="flex items-start gap-3">

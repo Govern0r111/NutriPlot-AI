@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback } from 'react';
 import { Upload, X, ImageIcon, AlertCircle } from 'lucide-react';
 
-const ACCEPTED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/tiff', 'image/tif'];
+const ACCEPTED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
 const MAX_SIZE_MB = 50;
 const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
 
@@ -12,7 +12,7 @@ const FieldImageUpload = ({ onFileSelect, onClear, value }) => {
 
   const validate = (file) => {
     if (!ACCEPTED_TYPES.includes(file.type.toLowerCase())) {
-      return 'Only JPG, PNG, WebP and TIFF images are supported.';
+      return 'Only JPG, PNG and WebP images are supported.';
     }
     if (file.size > MAX_SIZE_BYTES) {
       return `File is too large. Maximum size is ${MAX_SIZE_MB} MB.`;
@@ -111,7 +111,7 @@ const FieldImageUpload = ({ onFileSelect, onClear, value }) => {
         <input
           ref={inputRef}
           type="file"
-          accept=".jpg,.jpeg,.png,.webp,.tiff,.tif"
+          accept=".jpg,.jpeg,.png,.webp"
           className="hidden"
           onChange={onInputChange}
         />
@@ -122,7 +122,7 @@ const FieldImageUpload = ({ onFileSelect, onClear, value }) => {
           {dragActive ? 'Drop image here' : 'Click or drag & drop your field image'}
         </p>
         <p className="text-xs text-gray-400 mt-1">
-          JPG, PNG, WebP, TIFF — up to {MAX_SIZE_MB} MB
+          JPG, PNG, WebP — up to {MAX_SIZE_MB} MB
         </p>
       </div>
 

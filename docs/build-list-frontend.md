@@ -523,10 +523,10 @@
 
 **API changes:**
 - [x] Update `services/fieldService.js` → `createField` detects `FormData` and sends `multipart/form-data`
-- [ ] Backend: `POST /fields` — accept `field_image` file, store to bucket, return `field_image_url` *(Person 1)*
-- [ ] Database: add `field_image_url TEXT` column to `fields` table *(Person 2)*
+- [x] Backend: `POST /fields` — accept `field_image` file, store to bucket, return `field_image_url` ✅
+- [x] Database: add `field_image_url TEXT` column to `fields` table ✅
 
-**✅ Phase 8.2 Frontend Complete!** Fields page fully image-based. Backend + DB columns pending.
+**✅ Phase 8.2 Complete!** Fields page fully image-based. Backend + DB columns live.
 
 ---
 
