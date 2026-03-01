@@ -84,3 +84,8 @@ htmlcov/
 
 # Supabase local
 .supabase/
+
+# Personal / stray files in project root
+*.pdf
+1.jpg
+1.webp
