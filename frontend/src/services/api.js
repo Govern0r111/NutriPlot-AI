@@ -29,9 +29,13 @@ api.interceptors.response.use(
   (response) => response,
   async (error) => {
     if (error.response?.status === 401) {
-      // Token expired or invalid - sign out and redirect
-      await supabase.auth.signOut();
-      window.location.href = '/login';
+      // Only redirect if the user actually has no valid session
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        await supabase.auth.signOut();
+        window.location.href = '/login';
+      }
+      // If session exists, just reject — don't force-logout (might be a permission issue)
     }
     return Promise.reject(error);
   }
