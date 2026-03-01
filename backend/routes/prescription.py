@@ -45,7 +45,7 @@ router = APIRouter(
 async def get_field_prescription(
     field_id: str,
     include_cost: bool = Query(True, description="Include cost estimates"),
-    min_scans: int = Query(3, ge=1, le=10, description="Minimum scans required for analysis"),
+    min_scans: int = Query(1, ge=1, le=10, description="Minimum scans required for analysis"),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -237,7 +237,7 @@ async def create_prescription(
             field_id=request.field_id,
             user_id=current_user.id,
             include_cost=request.include_cost_estimate,
-            min_scans=3
+            min_scans=1
         )
         
         return prescription

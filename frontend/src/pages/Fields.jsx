@@ -2,10 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import { useToast } from '../context/ToastContext';
 import { getFields, createField, deleteField } from '../services/fieldService';
 import FieldImageUpload from '../components/fields/FieldImageUpload';
+import FieldAnalysisPanel from '../components/fields/FieldAnalysisPanel';
 import Sidebar from '../components/layout/Sidebar';
 import BottomNav from '../components/layout/BottomNav';
+import ScanWizard from '../components/scans/ScanWizard';
+import PrescriptionPanel from '../components/PrescriptionPanel';
 import { Spinner } from '../components/ui/Spinner';
-import { Plus, Upload, Trash2, ImageIcon, X, Leaf } from 'lucide-react';
+import { Plus, Upload, Trash2, ImageIcon, X, Leaf, Microscope, ClipboardList, Map } from 'lucide-react';
 
 const CROP_TYPES = ['Wheat', 'Rice', 'Corn', 'Soybean', 'Cotton', 'Sugarcane', 'Vegetables', 'Fruits', 'Other'];
 
@@ -17,6 +20,11 @@ const Fields = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(null); // fieldId to confirm
+
+  // Panel state
+  const [scanWizardField, setScanWizardField] = useState(null);   // field object
+  const [prescriptionField, setPrescriptionField] = useState(null); // field object
+  const [analysisField, setAnalysisField] = useState(null);          // field object
 
   // New field form state
   const [imageFile, setImageFile] = useState(null);
@@ -32,7 +40,7 @@ const Fields = () => {
     try {
       setLoading(true);
       const response = await getFields({ page: 1, page_size: 100 });
-      setFields(response.items || response.data || []);
+      setFields(response.fields || response.items || response.data || []);
     } catch (error) {
       console.error('Failed to fetch fields:', error);
       toast.error('Failed to load fields. Please try again.');
@@ -154,14 +162,14 @@ const Fields = () => {
                 </div>
               ) : (
                 /* Fields gallery grid */
-                <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
                   {fields.map((field) => (
                     <div
                       key={field.id}
-                      className="bg-white rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow"
+                      className="bg-white rounded-2xl shadow-sm overflow-hidden hover:shadow-md transition-shadow flex flex-col"
                     >
                       {/* Thumbnail */}
-                      <div className="relative h-36 bg-gray-100">
+                      <div className="relative h-44 bg-gray-100 shrink-0">
                         {field.field_image_url || field.image_url ? (
                           <img
                             src={field.field_image_url || field.image_url}
@@ -169,40 +177,65 @@ const Fields = () => {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center">
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-2">
                             <Leaf className="h-10 w-10 text-gray-300" />
+                            <p className="text-xs text-gray-400">No image uploaded</p>
                           </div>
                         )}
+
+                        {/* Crop badge overlay */}
+                        {field.crop_type && (
+                          <span
+                            className={`absolute bottom-2 left-2 text-xs px-2 py-0.5 rounded-full font-medium shadow-sm ${
+                              getCropBadgeColor(field.crop_type)
+                            }`}
+                          >
+                            {field.crop_type}
+                          </span>
+                        )}
+
                         {/* Delete button */}
                         <button
                           onClick={() => setDeleteConfirm(field.id)}
-                          className="absolute top-2 right-2 p-1.5 bg-white rounded-full shadow hover:bg-red-50 transition-colors"
+                          className="absolute top-2 right-2 p-1.5 bg-white/90 rounded-full shadow hover:bg-red-50 transition-colors"
                           title="Delete field"
                         >
                           <Trash2 className="h-3.5 w-3.5 text-gray-500" />
                         </button>
                       </div>
 
-                      {/* Info */}
-                      <div className="p-3">
-                        <p className="text-sm font-semibold text-gray-800 truncate">{field.name}</p>
-                        <div className="flex items-center justify-between mt-1.5">
-                          {field.crop_type ? (
-                            <span
-                              className={`text-xs px-2 py-0.5 rounded-full font-medium ${
-                                getCropBadgeColor(field.crop_type)
-                              }`}
-                            >
-                              {field.crop_type}
-                            </span>
-                          ) : (
-                            <span className="text-xs text-gray-400">No crop set</span>
-                          )}
-                          <span className="text-xs text-gray-400">
-                            {field.created_at
-                              ? new Date(field.created_at).toLocaleDateString()
-                              : ''}
+                      {/* Info + Actions */}
+                      <div className="p-3 flex flex-col gap-3 flex-1">
+                        <div className="flex items-start justify-between gap-2">
+                          <p className="text-sm font-semibold text-gray-800 leading-snug">{field.name}</p>
+                          <span className="text-xs text-gray-400 shrink-0">
+                            {field.created_at ? new Date(field.created_at).toLocaleDateString() : ''}
                           </span>
+                        </div>
+
+                        {/* Action buttons */}
+                        <div className="flex gap-2 mt-auto">
+                          <button
+                            onClick={() => setScanWizardField(field)}
+                            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-semibold transition-colors"
+                          >
+                            <Microscope className="h-3.5 w-3.5" />
+                            Scan Leaf
+                          </button>
+                          <button
+                            onClick={() => setAnalysisField(field)}
+                            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl border border-green-200 bg-green-50 hover:bg-green-100 text-green-700 text-xs font-semibold transition-colors"
+                          >
+                            <Map className="h-3.5 w-3.5" />
+                            Field Map
+                          </button>
+                          <button
+                            onClick={() => setPrescriptionField(field)}
+                            className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-xl border border-gray-200 bg-white hover:bg-gray-50 text-gray-700 text-xs font-semibold transition-colors"
+                          >
+                            <ClipboardList className="h-3.5 w-3.5" />
+                            Results
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -331,6 +364,48 @@ const Fields = () => {
           </div>
         </div>
       )}
+
+      {/* Scan Wizard — pre-filled with the clicked field */}
+      <ScanWizard
+        fields={fields}
+        isOpen={!!scanWizardField}
+        defaultFieldId={scanWizardField?.id ?? null}
+        onClose={() => setScanWizardField(null)}
+        onComplete={(scanData) => {
+          const launchedFrom = scanWizardField;
+          setScanWizardField(null);
+          // Auto-open prescription if a deficiency was found
+          if (
+            scanData?.deficiency_detected &&
+            scanData.deficiency_detected.toLowerCase() !== 'healthy' &&
+            launchedFrom
+          ) {
+            setPrescriptionField(launchedFrom);
+          }
+        }}
+      />
+
+      {/* Field Analysis / Treatment Map panel */}
+      <FieldAnalysisPanel
+        field={analysisField}
+        isOpen={!!analysisField}
+        onClose={() => setAnalysisField(null)}
+        onScanNow={() => {
+          setScanWizardField(analysisField);
+          setAnalysisField(null);
+        }}
+      />
+
+      {/* Prescription / Results panel */}
+      <PrescriptionPanel
+        fieldId={prescriptionField?.id ?? null}
+        isOpen={!!prescriptionField}
+        onClose={() => setPrescriptionField(null)}
+        onScanNow={() => {
+          setScanWizardField(prescriptionField);
+          setPrescriptionField(null);
+        }}
+      />
 
       {/* Delete confirmation dialog */}
       {deleteConfirm && (

@@ -9,16 +9,17 @@ import { useToast } from '../../context/ToastContext';
  * ScanWizard — full-screen modal that guides the user through a two-step scan upload.
  *
  * Props:
- *   fields      – array of existing field objects (may be empty)
- *   isOpen      – boolean
- *   onClose     – () => void
- *   onComplete  – (scanResult: Object) => void  (called on successful submit)
+ *   fields        – array of existing field objects (may be empty)
+ *   isOpen        – boolean
+ *   onClose       – () => void
+ *   onComplete    – (scanResult: Object) => void  (called on successful submit)
+ *   defaultFieldId – string|null  when set, skips step 1 and pre-selects this field
  */
-const ScanWizard = ({ fields = [], isOpen, onClose, onComplete }) => {
+const ScanWizard = ({ fields = [], isOpen, onClose, onComplete, defaultFieldId = null }) => {
   const { toast } = useToast();
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(defaultFieldId ? 2 : 1);
   const [fieldImage, setFieldImage] = useState(null);
-  const [selectedFieldId, setSelectedFieldId] = useState(null);
+  const [selectedFieldId, setSelectedFieldId] = useState(defaultFieldId ?? null);
   const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
@@ -65,9 +66,9 @@ const ScanWizard = ({ fields = [], isOpen, onClose, onComplete }) => {
 
   /* ── Reset state when closing / completing ───────────────────────── */
   const handleReset = () => {
-    setStep(1);
+    setStep(defaultFieldId ? 2 : 1);
     setFieldImage(null);
-    setSelectedFieldId(null);
+    setSelectedFieldId(defaultFieldId ?? null);
     setSubmitting(false);
   };
 
@@ -115,6 +116,11 @@ const ScanWizard = ({ fields = [], isOpen, onClose, onComplete }) => {
     </div>
   );
 
+  // Resolve field name when launched from a field card
+  const defaultField = defaultFieldId
+    ? fields.find((f) => f.id === defaultFieldId)
+    : null;
+
   return (
     /* Backdrop */
     <div
@@ -132,7 +138,16 @@ const ScanWizard = ({ fields = [], isOpen, onClose, onComplete }) => {
       <div className="relative w-full sm:max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-0">
-          <h1 className="text-xl font-bold text-gray-900">New Scan</h1>
+          <div>
+            <h1 className="text-xl font-bold text-gray-900">
+              {defaultFieldId ? 'Scan a Leaf' : 'New Scan'}
+            </h1>
+            {defaultField && (
+              <p className="text-sm text-gray-500 mt-0.5">
+                Field: <span className="font-medium text-gray-700">{defaultField.name}</span>
+              </p>
+            )}
+          </div>
           <button
             onClick={handleClose}
             className="p-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors"
@@ -144,7 +159,8 @@ const ScanWizard = ({ fields = [], isOpen, onClose, onComplete }) => {
 
         {/* Content */}
         <div className="px-5 pt-4 pb-6 overflow-y-auto max-h-[80vh]">
-          <StepIndicator />
+          {/* Only show the two-step indicator when user started a full scan */}
+          {!defaultFieldId && <StepIndicator />}
 
           {step === 1 && (
             <FieldImageStep
@@ -156,7 +172,7 @@ const ScanWizard = ({ fields = [], isOpen, onClose, onComplete }) => {
           {step === 2 && (
             <LeafImageStep
               onSubmit={handleStep2Submit}
-              onBack={() => setStep(1)}
+              onBack={defaultFieldId ? handleClose : () => setStep(1)}
               submitting={submitting}
             />
           )}
