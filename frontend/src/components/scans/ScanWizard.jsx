@@ -33,6 +33,11 @@ const ScanWizard = ({ fields = [], isOpen, onClose, onComplete, defaultFieldId =
 
   /* ── Step 2 callback (submit or skip) ───────────────────────────── */
   const handleStep2Submit = async (leafImage) => {
+    // If no leaf image provided, just close — backend requires an image
+    if (!leafImage) {
+      handleClose();
+      return;
+    }
     setSubmitting(true);
     try {
       const formData = new FormData();
@@ -108,7 +113,7 @@ const ScanWizard = ({ fields = [], isOpen, onClose, onComplete, defaultFieldId =
               step === n ? 'font-medium text-gray-900' : 'text-gray-400'
             }`}
           >
-            {n === 1 ? 'Field Image' : 'Leaf Close-up'}
+            {n === 1 ? 'Choose Field' : 'Scan Leaf'}
           </span>
           {n < 2 && <div className="w-6 h-px bg-gray-200" />}
         </div>
@@ -173,6 +178,7 @@ const ScanWizard = ({ fields = [], isOpen, onClose, onComplete, defaultFieldId =
             <LeafImageStep
               onSubmit={handleStep2Submit}
               onBack={defaultFieldId ? handleClose : () => setStep(1)}
+              onCancel={handleClose}
               submitting={submitting}
             />
           )}
