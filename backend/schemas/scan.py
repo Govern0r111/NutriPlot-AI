@@ -178,8 +178,8 @@ class ScanFilterParams(BaseModel):
     deficiency: Optional[str] = Field(None, description="Filter by deficiency type")
     min_confidence: Optional[float] = Field(None, ge=0, le=1, description="Minimum confidence score")
     severity: Optional[str] = Field(None, description="Filter by severity level")
-    date_from: Optional[datetime] = Field(None, description="Filter scans from this date")
-    date_to: Optional[datetime] = Field(None, description="Filter scans until this date")
+    start_date: Optional[datetime] = Field(None, description="Filter scans from this date")
+    end_date: Optional[datetime] = Field(None, description="Filter scans until this date")
     
     class Config:
         json_schema_extra = {
