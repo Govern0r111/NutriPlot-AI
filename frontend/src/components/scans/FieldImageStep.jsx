@@ -10,15 +10,15 @@ import { Button } from '../ui/Button';
  *   onContinue     – (fieldImage: File|null, selectedFieldId: string|null) => void
  */
 const FieldImageStep = ({ fields = [], onContinue }) => {
-  const [mode, setMode] = useState('upload'); // 'upload' | 'select'
+  // Default to 'select' if existing fields exist, else 'upload'
+  const [mode, setMode] = useState(fields.length > 0 ? 'select' : 'upload'); // 'select' | 'upload'
   const [fieldImage, setFieldImage] = useState(null);
   const [selectedFieldId, setSelectedFieldId] = useState(null);
 
-  // If user has no existing fields, default to upload only
   const hasExistingFields = fields.length > 0;
 
   const canContinue =
-    mode === 'upload' ? fieldImage !== null : selectedFieldId !== null;
+    mode === 'select' ? selectedFieldId !== null : fieldImage !== null;
 
   const handleContinue = () => {
     if (!canContinue) return;
@@ -31,9 +31,9 @@ const FieldImageStep = ({ fields = [], onContinue }) => {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">Field Image</h2>
+        <h2 className="text-lg font-semibold text-gray-900">Choose a Field</h2>
         <p className="text-sm text-gray-500 mt-0.5">
-          Upload a drone or satellite image of your field, or pick an existing field.
+          Select the field you are scanning today, or upload a background image for a new field.
         </p>
       </div>
 
@@ -41,24 +41,24 @@ const FieldImageStep = ({ fields = [], onContinue }) => {
       {hasExistingFields && (
         <div className="flex rounded-lg border border-gray-200 overflow-hidden text-sm font-medium">
           <button
-            onClick={() => setMode('upload')}
-            className={`flex-1 py-2 transition-colors ${
-              mode === 'upload'
-                ? 'bg-green-600 text-white'
-                : 'bg-white text-gray-600 hover:bg-gray-50'
-            }`}
-          >
-            Upload new image
-          </button>
-          <button
             onClick={() => setMode('select')}
-            className={`flex-1 py-2 transition-colors border-l border-gray-200 ${
+            className={`flex-1 py-2 transition-colors ${
               mode === 'select'
                 ? 'bg-green-600 text-white'
                 : 'bg-white text-gray-600 hover:bg-gray-50'
             }`}
           >
-            Use existing field
+            My Fields
+          </button>
+          <button
+            onClick={() => setMode('upload')}
+            className={`flex-1 py-2 transition-colors border-l border-gray-200 ${
+              mode === 'upload'
+                ? 'bg-green-600 text-white'
+                : 'bg-white text-gray-600 hover:bg-gray-50'
+            }`}
+          >
+            New field image
           </button>
         </div>
       )}

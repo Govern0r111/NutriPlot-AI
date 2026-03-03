@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Leaf, Upload, X, AlertCircle, SkipForward } from 'lucide-react';
+import { Leaf, X, AlertCircle } from 'lucide-react';
 import { Button } from '../ui/Button';
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -13,7 +13,7 @@ const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
  *   onBack     – () => void
  *   submitting – boolean
  */
-const LeafImageStep = ({ onSubmit, onBack, submitting = false }) => {
+const LeafImageStep = ({ onSubmit, onBack, onCancel, submitting = false }) => {
   const [leafImage, setLeafImage] = useState(null);
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState(null);
@@ -56,16 +56,16 @@ const LeafImageStep = ({ onSubmit, onBack, submitting = false }) => {
     if (inputRef.current) inputRef.current.value = '';
   };
 
-  const handleSkip = () => onSubmit(null);
   const handleSubmit = () => onSubmit(leafImage);
+  const handleCancel = () => (onCancel ? onCancel() : onBack());
 
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h2 className="text-lg font-semibold text-gray-900">Leaf Close-up</h2>
+        <h2 className="text-lg font-semibold text-gray-900">Scan a Leaf</h2>
         <p className="text-sm text-gray-500 mt-0.5">
-          A close-up photo of an affected leaf helps generate a nutrient prescription.
-          This step is optional.
+          Take a close-up photo of a leaf from this area (10–30 cm away). The AI model
+          detects the deficiency type and severity — this is what fills in your treatment map.
         </p>
       </div>
 
@@ -126,10 +126,10 @@ const LeafImageStep = ({ onSubmit, onBack, submitting = false }) => {
         </div>
       )}
 
-      {/* Skip note */}
+      {/* Tip */}
       {!leafImage && (
         <p className="text-xs text-gray-400 text-center">
-          Skipping this step means no prescription will be generated — only field analysis.
+          Scan leaves from multiple spots across the field to build an accurate treatment map.
         </p>
       )}
 
@@ -150,17 +150,16 @@ const LeafImageStep = ({ onSubmit, onBack, submitting = false }) => {
             disabled={submitting}
             className="flex-1"
           >
-            {submitting ? 'Submitting…' : 'Submit Scan'}
+            {submitting ? 'Analysing…' : 'Submit Scan'}
           </Button>
         ) : (
           <Button
             variant="outline"
-            onClick={handleSkip}
+            onClick={handleCancel}
             disabled={submitting}
             className="flex-1 text-gray-600"
           >
-            <SkipForward className="h-4 w-4 mr-1" />
-            Skip — field only
+            Cancel
           </Button>
         )}
       </div>

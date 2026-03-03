@@ -66,7 +66,7 @@ class Settings(BaseSettings):
     STORAGE_BUCKET_FIELDS: str = "field-images"
     
     # ML Model Configuration
-    MODEL_PATH: str = "./models/nutriplot_model_v1.h5"
+    MODEL_PATH: str = "../ml/models/nutriplot_model_v1.h5"
     MODEL_VERSION: str = "v1.0"
     CONFIDENCE_THRESHOLD: float = 0.7
     

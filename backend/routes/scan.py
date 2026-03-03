@@ -10,6 +10,7 @@ This module provides REST API endpoints for:
 """
 
 from typing import Optional
+import math
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query, Request
 from sqlalchemy.orm import Session
 from slowapi import Limiter
@@ -265,7 +266,8 @@ async def list_scans(
         return ScanListResponse(
             total=total,
             page=pagination.page,
-            page_size=pagination.page_size,
+            per_page=pagination.page_size,
+            pages=math.ceil(total / pagination.page_size) if pagination.page_size else 0,
             scans=scan_items
         )
         
