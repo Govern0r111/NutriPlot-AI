@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useToast } from '../context/ToastContext';
 import { getFields, createField, deleteField } from '../services/fieldService';
 import FieldImageUpload from '../components/fields/FieldImageUpload';

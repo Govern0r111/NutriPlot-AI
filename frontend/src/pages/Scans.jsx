@@ -11,7 +11,7 @@ import { Spinner } from '../components/ui/Spinner';
 import { Camera } from 'lucide-react';
 
 const Scans = () => {
-  const { toast } = useToast();
+  const { toast: _toast } = useToast();
 
   const [fields, setFields] = useState([]);
   const [selectedField, setSelectedField] = useState(null);

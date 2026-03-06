@@ -137,13 +137,6 @@ const ScanHistory = ({ fieldId, onScanClick }) => {
     );
   };
 
-  const getStatusColor = (status) => {
-    if (status === 'completed') return 'text-green-600';
-    if (status === 'processing') return 'text-yellow-600';
-    if (status === 'failed') return 'text-red-600';
-    return 'text-gray-600';
-  };
-
   const filteredScans = scans.filter(scan => {
     if (filter === 'all') return true;
     return scan.deficiency_detected === filter;

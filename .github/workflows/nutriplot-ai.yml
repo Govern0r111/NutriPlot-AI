@@ -172,7 +172,7 @@ jobs:
           pip install pylint==3.3.2 fastapi pydantic pydantic-settings \
             sqlalchemy geoalchemy2 passlib pyjwt python-jose supabase \
             pillow requests httpx python-dotenv python-multipart slowapi \
-            sentry-sdk python-json-logger alembic shapely
+            sentry-sdk python-json-logger alembic shapely numpy
 
       - name: "Run pylint (min score 7.0)"
         run: |

@@ -2,6 +2,7 @@
 Supabase Client Utility
 Manages Supabase connection and authentication
 """
+
 from supabase import create_client, Client
 from config import settings
 import logging
@@ -11,10 +12,10 @@ logger = logging.getLogger(__name__)
 
 class SupabaseClient:
     """Singleton Supabase client"""
-    
+
     _instance: Client = None
     _admin_instance: Client = None
-    
+
     @classmethod
     def get_client(cls) -> Client:
         """Get or create Supabase client instance"""
@@ -22,14 +23,14 @@ class SupabaseClient:
             try:
                 cls._instance = create_client(
                     supabase_url=settings.SUPABASE_URL,
-                    supabase_key=settings.SUPABASE_KEY
+                    supabase_key=settings.SUPABASE_KEY,
                 )
                 logger.info("Supabase client initialized successfully")
             except Exception as e:
                 logger.error(f"Failed to initialize Supabase client: {e}")
                 raise
         return cls._instance
-    
+
     @classmethod
     def get_admin_client(cls) -> Client:
         """Get Supabase client with service role key (admin privileges)"""
@@ -37,7 +38,7 @@ class SupabaseClient:
             try:
                 cls._admin_instance = create_client(
                     supabase_url=settings.SUPABASE_URL,
-                    supabase_key=settings.SUPABASE_SERVICE_KEY
+                    supabase_key=settings.SUPABASE_SERVICE_KEY,
                 )
                 logger.info("Supabase admin client initialized successfully")
             except Exception as e:

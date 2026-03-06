@@ -23,9 +23,10 @@ client = TestClient(app)
 # HEALTH CHECK ENDPOINT TESTS
 # ============================================================================
 
+
 class TestHealthEndpoint:
     """Test health check endpoint"""
-    
+
     def test_health_check(self):
         """Test GET /health endpoint"""
         response = client.get("/health")
@@ -39,52 +40,62 @@ class TestHealthEndpoint:
 # AUTHENTICATION ENDPOINT TESTS
 # ============================================================================
 
+
 class TestAuthEndpoints:
     """Test authentication endpoints"""
-    
-    @patch('services.auth_service.auth_service.register_user')
+
+    @patch("services.auth_service.auth_service.register_user")
     def test_register_endpoint_success(self, mock_register):
         """Test POST /api/auth/register with valid data"""
         # Mock successful registration
         mock_register.return_value = {
             "user": {"id": "123", "email": "test@example.com"},
-            "session": {"access_token": "mock_token"}
+            "session": {"access_token": "mock_token"},
         }
-        
-        response = client.post("/api/auth/register", json={
-            "email": "test@example.com",
-            "password": "SecurePass123!",
-            "full_name": "Test User"
-        })
-        
+
+        response = client.post(
+            "/api/auth/register",
+            json={
+                "email": "test@example.com",
+                "password": "SecurePass123!",
+                "full_name": "Test User",
+            },
+        )
+
         # May return 200 or depend on rate limiting
         assert response.status_code in [200, 429]  # 429 if rate limited
-    
+
     def test_register_endpoint_invalid_email(self):
         """Test POST /api/auth/register with invalid email"""
-        response = client.post("/api/auth/register", json={
-            "email": "invalid-email",
-            "password": "SecurePass123!",
-            "full_name": "Test User"
-        })
-        
+        response = client.post(
+            "/api/auth/register",
+            json={
+                "email": "invalid-email",
+                "password": "SecurePass123!",
+                "full_name": "Test User",
+            },
+        )
+
         # Should return validation error
-        assert response.status_code in [422, 429]  # 422 validation error or 429 rate limit
-    
-    @patch('services.auth_service.auth_service.login_user')
+        assert response.status_code in [
+            422,
+            429,
+        ]  # 422 validation error or 429 rate limit
+
+    @patch("services.auth_service.auth_service.login_user")
     def test_login_endpoint_success(self, mock_login):
         """Test POST /api/auth/login with valid credentials"""
         # Mock successful login
         mock_login.return_value = {
             "session": {"access_token": "mock_token"},
-            "user": {"id": "123", "email": "test@example.com"}
+            "user": {"id": "123", "email": "test@example.com"},
         }
-        
-        response = client.post("/api/auth/login", json={
-            "email": "test@example.com",
-            "password": "SecurePass123!"
-        })
-        
+
+        response = client.post(
+            "/api/auth/login",
+            json={"email": "test@example.com", "password": "SecurePass123!"},
+        )
+
         assert response.status_code in [200, 429]
 
 
@@ -92,43 +103,48 @@ class TestAuthEndpoints:
 # FIELD ENDPOINT TESTS
 # ============================================================================
 
+
 class TestFieldEndpoints:
     """Test field management endpoints"""
-    
-    @patch('utils.auth_middleware.get_current_user')
-    @patch('services.field_service.field_service.create_field')
+
+    @patch("utils.auth_middleware.get_current_user")
+    @patch("services.field_service.field_service.create_field")
     def test_create_field_endpoint(self, mock_create, mock_auth):
         """Test POST /api/fields endpoint"""
         # Mock authentication
         mock_auth.return_value = {"id": "user123", "email": "user@example.com"}
-        
+
         # Mock field creation
         mock_create.return_value = {
             "id": "field123",
             "name": "Test Field",
-            "crop_type": "Wheat"
+            "crop_type": "Wheat",
         }
-        
-        response = client.post("/api/fields", 
+
+        response = client.post(
+            "/api/fields",
             headers={"Authorization": "Bearer mock_token"},
             json={
                 "name": "Test Field",
                 "crop_type": "Wheat",
-                "boundary_coordinates": [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]
-            }
+                "boundary_coordinates": [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]],
+            },
         )
-        
+
         # May succeed or return auth error
         assert response.status_code in [200, 201, 401, 403, 422]
-    
+
     def test_create_field_without_auth(self):
         """Test POST /api/fields without authentication"""
-        response = client.post("/api/fields", json={
-            "name": "Test Field",
-            "crop_type": "Wheat",
-            "boundary_coordinates": [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]
-        })
-        
+        response = client.post(
+            "/api/fields",
+            json={
+                "name": "Test Field",
+                "crop_type": "Wheat",
+                "boundary_coordinates": [[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]],
+            },
+        )
+
         # Should return unauthorized
         assert response.status_code in [401, 403, 422]
 
@@ -137,30 +153,33 @@ class TestFieldEndpoints:
 # SCAN ENDPOINT TESTS
 # ============================================================================
 
+
 class TestScanEndpoints:
     """Test scan creation endpoints"""
-    
-    @patch('utils.auth_middleware.get_current_user')
+
+    @patch("utils.auth_middleware.get_current_user")
     def test_create_scan_without_data(self, mock_auth):
         """Test POST /api/scans without required data"""
         mock_auth.return_value = {"id": "user123", "email": "user@example.com"}
-        
-        response = client.post("/api/scans",
-            headers={"Authorization": "Bearer mock_token"},
-            json={}
+
+        response = client.post(
+            "/api/scans", headers={"Authorization": "Bearer mock_token"}, json={}
         )
-        
+
         # Should return validation error
         assert response.status_code in [422, 401, 403]
-    
+
     def test_create_scan_without_auth(self):
         """Test POST /api/scans without authentication"""
-        response = client.post("/api/scans", json={
-            "field_id": "field123",
-            "location_lat": 17.3850,
-            "location_lng": 78.4867
-        })
-        
+        response = client.post(
+            "/api/scans",
+            json={
+                "field_id": "field123",
+                "location_lat": 17.3850,
+                "location_lng": 78.4867,
+            },
+        )
+
         # Should return unauthorized
         assert response.status_code in [401, 403, 422]
 
@@ -169,18 +188,20 @@ class TestScanEndpoints:
 # PRESCRIPTION ENDPOINT TESTS
 # ============================================================================
 
+
 class TestPrescriptionEndpoints:
     """Test prescription generation endpoints"""
-    
-    @patch('utils.auth_middleware.get_current_user')
+
+    @patch("utils.auth_middleware.get_current_user")
     def test_get_prescriptions_without_scan(self, mock_auth):
         """Test GET /api/prescriptions for nonexistent scan"""
         mock_auth.return_value = {"id": "user123", "email": "user@example.com"}
-        
-        response = client.get("/api/prescriptions?scan_id=nonexistent",
-            headers={"Authorization": "Bearer mock_token"}
+
+        response = client.get(
+            "/api/prescriptions?scan_id=nonexistent",
+            headers={"Authorization": "Bearer mock_token"},
         )
-        
+
         # May return empty list or 404
         assert response.status_code in [200, 404, 401, 403]
 
@@ -189,14 +210,15 @@ class TestPrescriptionEndpoints:
 # ERROR RESPONSE TESTS
 # ============================================================================
 
+
 class TestErrorResponses:
     """Test API error responses"""
-    
+
     def test_404_not_found(self):
         """Test 404 response for nonexistent endpoint"""
         response = client.get("/api/nonexistent")
         assert response.status_code == 404
-    
+
     def test_405_method_not_allowed(self):
         """Test 405 response for wrong HTTP method"""
         response = client.delete("/health")  # Health only supports GET
@@ -207,13 +229,14 @@ class TestErrorResponses:
 # RATE LIMITING TESTS
 # ============================================================================
 
+
 class TestRateLimiting:
     """Test rate limiting functionality"""
-    
+
     def test_rate_limit_headers(self):
         """Test rate limit headers are present"""
         response = client.get("/health")
-        
+
         # Check for rate limit headers (may not be present on all endpoints)
         # This is more of a sanity check
         assert response.status_code == 200
@@ -223,27 +246,31 @@ class TestRateLimiting:
 # INPUT VALIDATION TESTS
 # ============================================================================
 
+
 class TestInputValidation:
     """Test input validation on endpoints"""
-    
+
     def test_xss_prevention_in_input(self):
         """Test XSS prevention in user input"""
-        response = client.post("/api/auth/register", json={
-            "email": "test@example.com",
-            "password": "SecurePass123!",
-            "full_name": "<script>alert('xss')</script>"
-        })
-        
+        response = client.post(
+            "/api/auth/register",
+            json={
+                "email": "test@example.com",
+                "password": "SecurePass123!",
+                "full_name": "<script>alert('xss')</script>",
+            },
+        )
+
         # Should be rejected or sanitized
         assert response.status_code in [200, 422, 429]
-    
+
     def test_sql_injection_prevention(self):
         """Test SQL injection prevention"""
-        response = client.post("/api/auth/login", json={
-            "email": "admin@example.com' OR '1'='1",
-            "password": "anything"
-        })
-        
+        response = client.post(
+            "/api/auth/login",
+            json={"email": "admin@example.com' OR '1'='1", "password": "anything"},
+        )
+
         # Should be rejected or sanitized
         assert response.status_code in [401, 422, 429]
 
@@ -252,13 +279,14 @@ class TestInputValidation:
 # CORS TESTS
 # ============================================================================
 
+
 class TestCORS:
     """Test CORS configuration"""
-    
+
     def test_cors_headers(self):
         """Test CORS headers are present"""
         response = client.options("/api/auth/login")
-        
+
         # Should return CORS headers or 200
         assert response.status_code in [200, 405]
 
