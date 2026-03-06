@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-unused-vars -- motion is used in JSX member expressions (<motion.div>)
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/Button';

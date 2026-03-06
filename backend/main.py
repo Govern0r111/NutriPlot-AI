@@ -2,6 +2,7 @@
 NutriPlot AI - Backend API
 FastAPI application entry point
 """
+
 from fastapi import FastAPI, Request, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
@@ -11,13 +12,23 @@ from slowapi.errors import RateLimitExceeded
 from sqlalchemy.orm import Session
 from config import settings
 from routes import auth, field, scan, prescription
-from utils.database import init_db, close_db, test_db_connection, get_db_info, get_db, engine
+from utils.database import (
+    init_db,
+    close_db,
+    test_db_connection,
+    get_db_info,
+    get_db,
+    engine,
+)
 from utils.error_handlers import register_exception_handlers
 from services.ml_engine import load_model, get_model_info
 
 # Phase 16: Logging and Monitoring imports
 from utils.logger import get_logger, setup_logging
-from utils.request_logger import RequestLoggingMiddleware, PerformanceMonitoringMiddleware
+from utils.request_logger import (
+    RequestLoggingMiddleware,
+    PerformanceMonitoringMiddleware,
+)
 from utils.sentry_integration import init_sentry
 from utils.db_logger import setup_db_logging
 
@@ -38,15 +49,15 @@ async def lifespan(app: FastAPI):
     """
     # Startup
     logger.info("🚀 Starting NutriPlot AI API...")
-    
+
     # Initialize Sentry for error tracking (Phase 16.2)
     logger.info("📊 Initializing error tracking...")
     init_sentry()
-    
+
     # Setup database query logging (Phase 16.1)
     logger.info("📝 Setting up database logging...")
     setup_db_logging(engine)
-    
+
     # Test database connection
     if test_db_connection():
         logger.info("✅ Database connection verified")
@@ -55,31 +66,34 @@ async def lifespan(app: FastAPI):
         logger.info(f"   - PostGIS: {db_info.get('postgis_version', 'unknown')}")
     else:
         logger.warning("⚠️  Database connection failed - some features may not work")
-    
+
     # Load ML model
     logger.info("🤖 Loading ML model...")
     if load_model():
         model_info = get_model_info()
         logger.info(f"✅ ML model loaded: {model_info.get('version', 'unknown')}")
         logger.info(f"   - Classes: {model_info.get('num_classes', 0)}")
-        logger.info(f"   - Confidence threshold: {model_info.get('confidence_threshold', 0)}")
+        logger.info(
+            f"   - Confidence threshold: {model_info.get('confidence_threshold', 0)}"
+        )
     else:
         logger.warning("⚠️  ML model failed to load - predictions will not work")
-    
+
     # Initialize database tables (when models are ready)
     # await init_db()
-    
+
     logger.info("✅ Application startup complete")
     logger.info(f"📋 Log Level: {settings.LOG_LEVEL}")
     logger.info(f"📋 Log Format: {settings.LOG_FORMAT}")
     logger.info(f"📋 Sentry Enabled: {settings.ENABLE_SENTRY}")
-    
+
     yield
-    
+
     # Shutdown
     logger.info("🛑 Shutting down NutriPlot AI API...")
     await close_db()
     logger.info("✅ Application shutdown complete")
+
 
 # ============================================================================
 # FASTAPI APPLICATION INITIALIZATION WITH ENHANCED OPENAPI DOCUMENTATION
@@ -148,59 +162,46 @@ app = FastAPI(
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
-    
     # Enhanced OpenAPI metadata
     contact={
         "name": "NutriPlot AI Support",
         "url": "https://github.com/yourusername/nutriplot-ai",
-        "email": "support@nutriplot.ai"
+        "email": "support@nutriplot.ai",
     },
-    license_info={
-        "name": "MIT License",
-        "url": "https://opensource.org/licenses/MIT"
-    },
+    license_info={"name": "MIT License", "url": "https://opensource.org/licenses/MIT"},
     terms_of_service="https://nutriplot.ai/terms",
-    
     # API servers (update for production)
     servers=[
-        {
-            "url": "http://localhost:8000",
-            "description": "Development server"
-        },
-        {
-            "url": "https://api.nutriplot.ai",
-            "description": "Production server"
-        }
+        {"url": "http://localhost:8000", "description": "Development server"},
+        {"url": "https://api.nutriplot.ai", "description": "Production server"},
     ],
-    
     # OpenAPI schema customization
     openapi_tags=[
         {
             "name": "Authentication",
             "description": "User authentication and authorization endpoints. "
-                          "Register, login, logout, and token management."
+            "Register, login, logout, and token management.",
         },
         {
             "name": "Fields",
             "description": "Agricultural field management with geospatial boundaries. "
-                          "Create, read, update, delete fields with area calculations."
+            "Create, read, update, delete fields with area calculations.",
         },
         {
             "name": "Scans",
             "description": "Leaf scan management and ML-powered deficiency detection. "
-                          "Upload images, run AI predictions, track scan history."
+            "Upload images, run AI predictions, track scan history.",
         },
         {
             "name": "Prescriptions",
             "description": "Fertilizer prescription generation based on field scan analysis. "
-                          "Calculate application rates and cost estimates."
+            "Calculate application rates and cost estimates.",
         },
         {
             "name": "Health",
-            "description": "API health check and system status endpoints."
-        }
+            "description": "API health check and system status endpoints.",
+        },
     ],
-    
     # Response examples
     responses={
         400: {
@@ -210,10 +211,13 @@ app = FastAPI(
                     "example": {
                         "error": "ValidationError",
                         "message": "Invalid input data",
-                        "detail": {"field": "coordinates", "issue": "Polygon must have at least 3 points"}
+                        "detail": {
+                            "field": "coordinates",
+                            "issue": "Polygon must have at least 3 points",
+                        },
                     }
                 }
-            }
+            },
         },
         401: {
             "description": "Unauthorized - Authentication required",
@@ -222,10 +226,10 @@ app = FastAPI(
                     "example": {
                         "error": "AuthenticationError",
                         "message": "Authentication required",
-                        "detail": "Missing or invalid authorization token"
+                        "detail": "Missing or invalid authorization token",
                     }
                 }
-            }
+            },
         },
         403: {
             "description": "Forbidden - Insufficient permissions",
@@ -234,10 +238,10 @@ app = FastAPI(
                     "example": {
                         "error": "AuthorizationError",
                         "message": "Access denied",
-                        "detail": "You don't have permission to access this resource"
+                        "detail": "You don't have permission to access this resource",
                     }
                 }
-            }
+            },
         },
         404: {
             "description": "Not Found - Resource doesn't exist",
@@ -246,10 +250,10 @@ app = FastAPI(
                     "example": {
                         "error": "NotFoundError",
                         "message": "Resource not found",
-                        "detail": "Field with ID 550e8400-e29b-41d4-a716-446655440000 not found"
+                        "detail": "Field with ID 550e8400-e29b-41d4-a716-446655440000 not found",
                     }
                 }
-            }
+            },
         },
         429: {
             "description": "Too Many Requests - Rate limit exceeded",
@@ -258,10 +262,10 @@ app = FastAPI(
                     "example": {
                         "error": "RateLimitExceeded",
                         "message": "Rate limit exceeded",
-                        "detail": "10 per 1 minute"
+                        "detail": "10 per 1 minute",
                     }
                 }
-            }
+            },
         },
         500: {
             "description": "Internal Server Error",
@@ -270,12 +274,12 @@ app = FastAPI(
                     "example": {
                         "error": "ServerError",
                         "message": "An unexpected error occurred",
-                        "detail": "Please try again later or contact support"
+                        "detail": "Please try again later or contact support",
                     }
                 }
-            }
-        }
-    }
+            },
+        },
+    },
 )
 
 # ============================================================================
@@ -289,6 +293,7 @@ limiter = Limiter(key_func=get_remote_address)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+
 # Global rate limit: 100 requests per minute per IP
 # Applied to all endpoints unless overridden
 @app.middleware("http")
@@ -296,6 +301,7 @@ async def add_rate_limit_header(request: Request, call_next):
     """Add rate limit info to response headers"""
     response = await call_next(request)
     return response
+
 
 # ============================================================================
 # PHASE 13.1: CORS CONFIGURATION
@@ -311,42 +317,37 @@ app.add_middleware(
     CORSMiddleware,
     # Allow only configured frontend origins (from .env)
     allow_origins=settings.cors_origins_list,
-    
     # Allow credentials (cookies, authorization headers)
     allow_credentials=True,
-    
     # Restrict to necessary HTTP methods
     allow_methods=[
-        "GET",      # Read operations
-        "POST",     # Create operations
-        "PUT",      # Full update operations
-        "PATCH",    # Partial update operations
-        "DELETE",   # Delete operations
-        "OPTIONS"   # Preflight requests
+        "GET",  # Read operations
+        "POST",  # Create operations
+        "PUT",  # Full update operations
+        "PATCH",  # Partial update operations
+        "DELETE",  # Delete operations
+        "OPTIONS",  # Preflight requests
     ],
-    
     # Restrict to necessary headers
     allow_headers=[
-        "Content-Type",         # Request content type (JSON, multipart/form-data)
-        "Authorization",        # JWT tokens
-        "Accept",               # Response content type preferences
-        "Accept-Language",      # Localization preferences
-        "X-Requested-With",     # AJAX request identification
-        "X-CSRF-Token"          # CSRF protection token
+        "Content-Type",  # Request content type (JSON, multipart/form-data)
+        "Authorization",  # JWT tokens
+        "Accept",  # Response content type preferences
+        "Accept-Language",  # Localization preferences
+        "X-Requested-With",  # AJAX request identification
+        "X-CSRF-Token",  # CSRF protection token
     ],
-    
     # Headers exposed to browser (client can read these)
     expose_headers=[
-        "Content-Length",       # Response size
-        "Content-Type",         # Response content type
-        "X-Total-Count",        # Pagination: total items
-        "X-Page-Count",         # Pagination: total pages
-        "X-Request-ID",         # Request tracing
-        "X-Response-Time"       # Performance monitoring (Phase 16)
+        "Content-Length",  # Response size
+        "Content-Type",  # Response content type
+        "X-Total-Count",  # Pagination: total items
+        "X-Page-Count",  # Pagination: total pages
+        "X-Request-ID",  # Request tracing
+        "X-Response-Time",  # Performance monitoring (Phase 16)
     ],
-    
     # Cache preflight requests for 1 hour (reduces OPTIONS requests)
-    max_age=3600
+    max_age=3600,
 )
 
 # PHASE 16: LOGGING AND MONITORING MIDDLEWARE
@@ -367,11 +368,10 @@ app.add_middleware(PerformanceMonitoringMiddleware)
 # Compresses responses larger than 1KB to reduce bandwidth usage
 
 if settings.ENABLE_COMPRESSION:
-    app.add_middleware(
-        GzipMiddleware,
-        minimum_size=settings.COMPRESSION_MINIMUM_SIZE
+    app.add_middleware(GzipMiddleware, minimum_size=settings.COMPRESSION_MINIMUM_SIZE)
+    logger.info(
+        f"Response compression enabled (minimum size: {settings.COMPRESSION_MINIMUM_SIZE} bytes)"
     )
-    logger.info(f"Response compression enabled (minimum size: {settings.COMPRESSION_MINIMUM_SIZE} bytes)")
 
 # Register global exception handlers (Phase 12.1)
 register_exception_handlers(app)
@@ -380,24 +380,25 @@ register_exception_handlers(app)
 # ROOT AND HEALTH ENDPOINTS
 # ============================================================================
 
+
 @app.get(
     "/",
     tags=["Health"],
     summary="API root endpoint",
-    description="Get basic API information and status"
+    description="Get basic API information and status",
 )
 async def root():
     """
     API Root Endpoint
-    
+
     Returns basic information about the API including version and status.
     This endpoint is publicly accessible without authentication.
-    
+
     **Returns:**
     - API name and version
     - Online status
     - Links to documentation
-    
+
     **Example Response:**
     ```json
     {
@@ -419,8 +420,8 @@ async def root():
             "auth": "/api/v1/auth",
             "fields": "/api/v1/fields",
             "scans": "/api/v1/scans",
-            "prescriptions": "/api/v1/prescriptions"
-        }
+            "prescriptions": "/api/v1/prescriptions",
+        },
     }
 
 
@@ -428,27 +429,27 @@ async def root():
     "/api/v1/health",
     tags=["Health"],
     summary="Health check endpoint",
-    description="Get detailed system health status including database connectivity"
+    description="Get detailed system health status including database connectivity",
 )
 async def health_check():
     """
     Health Check Endpoint
-    
+
     Returns detailed system health status for monitoring and diagnostics.
     Checks database connectivity, Supabase configuration, and ML model status.
-    
+
     **Returns:**
     - Overall health status
     - Service name and version
     - Database connection status
     - Supabase configuration status
     - ML model status (if applicable)
-    
+
     **Status Values:**
     - `healthy`: All systems operational
     - `degraded`: Some systems down but API functional
     - `unhealthy`: Critical systems down
-    
+
     **Example Response:**
     ```json
     {
@@ -467,7 +468,7 @@ async def health_check():
       }
     }
     ```
-    
+
     **Use Cases:**
     - Kubernetes/Docker health probes
     - Uptime monitoring services
@@ -475,14 +476,15 @@ async def health_check():
     - Debugging connectivity issues
     """
     from datetime import datetime
+
     db_info = get_db_info()
     model_info = get_model_info()
-    
+
     # Determine overall health status
     status = "healthy"
     if not db_info.get("status") == "connected":
         status = "degraded"
-    
+
     return {
         "status": status,
         "service": "nutriplot-api",
@@ -493,13 +495,13 @@ async def health_check():
         "ml_model": {
             "loaded": model_info.get("loaded", False),
             "version": model_info.get("version", "unknown"),
-            "num_classes": model_info.get("num_classes", 0)
+            "num_classes": model_info.get("num_classes", 0),
         },
         "monitoring": {
             "logging_enabled": settings.ENABLE_REQUEST_LOGGING,
             "sentry_enabled": settings.ENABLE_SENTRY,
-            "performance_tracking": settings.ENABLE_PERFORMANCE_LOGGING
-        }
+            "performance_tracking": settings.ENABLE_PERFORMANCE_LOGGING,
+        },
     }
 
 
@@ -507,22 +509,22 @@ async def health_check():
     "/api/v1/metrics",
     tags=["Health"],
     summary="Performance metrics endpoint",
-    description="Get API performance metrics for monitoring"
+    description="Get API performance metrics for monitoring",
 )
 async def metrics():
     """
     Performance Metrics Endpoint (Phase 16.2)
-    
+
     Returns performance statistics for the API including:
     - Total request count
     - Error count and rate
     - Average response time
-    
+
     **Returns:**
     - Request throughput metrics
     - Error rates
     - Performance statistics
-    
+
     **Example Response:**
     ```json
     {
@@ -532,7 +534,7 @@ async def metrics():
       "avg_response_time_ms": 145
     }
     ```
-    
+
     **Note:** Metrics are since last server restart
     """
     return performance_monitor.get_stats()
@@ -544,18 +546,18 @@ async def metrics():
     "/api/v1/performance/cache-stats",
     tags=["Performance"],
     summary="Get cache statistics",
-    description="Get current cache usage statistics"
+    description="Get current cache usage statistics",
 )
 async def cache_stats():
     """
     Cache Statistics Endpoint (Phase 18.1)
-    
+
     Returns current cache usage metrics for monitoring
-    
+
     **Returns:**
     - Number of cached entries
     - Total cache size in bytes
-    
+
     **Example Response:**
     ```json
     {
@@ -572,47 +574,46 @@ async def cache_stats():
     "/api/v1/performance/database-stats",
     tags=["Performance"],
     summary="Get database statistics",
-    description="Get database performance statistics and connection pool info"
+    description="Get database performance statistics and connection pool info",
 )
 async def database_stats(db: Session = Depends(get_db)):
     """
     Database Statistics Endpoint (Phase 18.1)
-    
+
     Returns database performance metrics including:
     - Connection pool status
     - Table statistics
     - Index verification
-    
+
     **Returns:**
     - Pool size and usage
     - Database table counts
     - Index status
     """
     from utils.database import engine
-    
+
     # Get connection pool stats
     pool = engine.pool
     pool_stats = {
         "pool_size": pool.size(),
         "checked_out": pool.checkedout(),
         "overflow": pool.overflow(),
-        "max_overflow": pool._max_overflow
+        "max_overflow": pool._max_overflow,
     }
-    
+
     # Verify indexes
     index_status = verify_indexes(db)
-    
-    return {
-        "connection_pool": pool_stats,
-        "indexes": index_status
-    }
+
+    return {"connection_pool": pool_stats, "indexes": index_status}
 
 
 # Include routers
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Authentication"])
 app.include_router(field.router, tags=["Fields"])  # Prefix already in router
 app.include_router(scan.router, tags=["Scans"])  # Prefix already in router
-app.include_router(prescription.router, tags=["Prescriptions"])  # Prefix already in router
+app.include_router(
+    prescription.router, tags=["Prescriptions"]
+)  # Prefix already in router
 
 # TODO: Add additional routers
 # from routes import scans, prescriptions
@@ -621,9 +622,5 @@ app.include_router(prescription.router, tags=["Prescriptions"])  # Prefix alread
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(
-        "main:app",
-        host="0.0.0.0",
-        port=8000,
-        reload=True
-    )
+
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)

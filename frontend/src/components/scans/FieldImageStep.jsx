@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import FieldImageUpload from '../fields/FieldImageUpload';
 import { MapPin, ChevronRight, ImageIcon } from 'lucide-react';
 import { Button } from '../ui/Button';
