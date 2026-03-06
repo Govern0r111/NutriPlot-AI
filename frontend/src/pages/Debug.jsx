@@ -1,432 +1,574 @@
-﻿/**
- * Field Analysis Pipeline Debugger
- * Walks every step: field creation â†’ image upload â†’ leaf scans â†’ treatment map
- * Navigate to /debug
- */
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { supabase } from '../lib/supabaseClient';
 
-const API = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
+// ─────────────────────────────────────────────
+// Helpers
+// ─────────────────────────────────────────────
+const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:8000/api/v1';
 
-// â”€â”€â”€ tiny helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-async function call(fn) {
-  const t = Date.now();
+async function runCheck(fn) {
+  const start = Date.now();
   try {
-    const data = await fn();
-    return { ok: true, ms: Date.now() - t, data };
-  } catch (e) {
-    return { ok: false, ms: Date.now() - t, error: e.message, status: e.response?.status, body: e.response?.data, url: e.config?.url };
+    const result = await fn();
+    return { status: 'ok', ms: Date.now() - start, data: result };
+  } catch (err) {
+    return {
+      status: 'error',
+      ms: Date.now() - start,
+      error: err.message,
+      httpStatus: err.response?.status,
+      responseData: err.response?.data,
+      requestUrl: err.config?.url,
+      requestHeaders: err.config?.headers,
+    };
   }
 }
-async function getToken() {
-  const { data: { session } } = await supabase.auth.getSession();
-  return session?.access_token ?? null;
-}
-function authHeader(token) { return token ? { Authorization: `Bearer ${token}` } : {}; }
 
-// â”€â”€â”€ UI primitives â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-function Tag({ cls, children }) {
-  return <span className={`inline-block text-xs font-bold px-2 py-0.5 rounded ${cls}`}>{children}</span>;
+// ─────────────────────────────────────────────
+// Sub-components
+// ─────────────────────────────────────────────
+function Badge({ ok, expected = false }) {
+  if (expected) {
+    return (
+      <span className="inline-block bg-blue-100 text-blue-800 text-xs font-bold px-2 py-0.5 rounded">
+        EXPECTED
+      </span>
+    );
+  }
+  return ok ? (
+    <span className="inline-block bg-green-100 text-green-800 text-xs font-bold px-2 py-0.5 rounded">
+      PASS
+    </span>
+  ) : (
+    <span className="inline-block bg-red-100 text-red-800 text-xs font-bold px-2 py-0.5 rounded">
+      FAIL
+    </span>
+  );
 }
-function Card({ title, children, accent = 'gray' }) {
-  const border = { green: 'border-l-green-500', red: 'border-l-red-500', blue: 'border-l-blue-500', gray: 'border-l-gray-300', yellow: 'border-l-yellow-500' }[accent];
+
+function Section({ title, children }) {
   return (
-    <div className={`bg-white rounded-xl shadow-sm border border-gray-100 border-l-4 ${border} mb-5`}>
-      <div className="px-4 py-3 border-b border-gray-100">
-        <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">{title}</h3>
+    <div className="bg-white border border-gray-200 rounded-lg shadow-sm mb-6">
+      <div className="bg-gray-50 border-b border-gray-200 px-4 py-2 rounded-t-lg">
+        <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">{title}</h2>
       </div>
       <div className="p-4">{children}</div>
     </div>
   );
 }
-function Row({ label, value, mono = true, dim = false }) {
+
+function Row({ label, value, mono = true, redact = false }) {
+  const display = redact && value
+    ? String(value).slice(0, 8) + '••••••••' + String(value).slice(-4)
+    : value ?? <span className="text-red-500 italic">not set</span>;
   return (
-    <div className="flex items-start gap-3 py-1.5 border-b last:border-0 border-gray-50 text-sm">
-      <span className="w-44 shrink-0 text-gray-500">{label}</span>
-      <span className={`break-all ${mono ? 'font-mono text-gray-800' : 'text-gray-800'} ${dim ? 'text-gray-400 italic' : ''}`}>
-        {value ?? <span className="text-red-500 italic">not set</span>}
+    <div className="flex items-start gap-3 py-1 border-b last:border-0 border-gray-100 text-sm">
+      <span className="w-52 shrink-0 text-gray-500 font-medium">{label}</span>
+      <span className={mono ? 'font-mono text-gray-800 break-all' : 'text-gray-800 break-all'}>
+        {display}
       </span>
     </div>
   );
 }
-function Json({ data }) {
+
+function JsonBlock({ data }) {
   return (
-    <pre className="bg-gray-950 text-green-300 rounded-lg p-3 text-xs overflow-auto max-h-56 whitespace-pre-wrap mt-2">
+    <pre className="bg-gray-900 text-green-300 rounded p-3 text-xs overflow-auto max-h-64 whitespace-pre-wrap">
       {JSON.stringify(data, null, 2)}
     </pre>
   );
 }
-function ResultRow({ label, result }) {
+
+function ResultCard({ label, result, expectedStatus = null }) {
   if (!result) return null;
+  const ok = result.status === 'ok';
+  // Treat a specific HTTP status as "expected" (e.g. 401 on a no-auth probe)
+  const isExpected = !ok && expectedStatus !== null && result.httpStatus === expectedStatus;
+  const borderCls = isExpected
+    ? 'border-blue-200 bg-blue-50'
+    : ok
+    ? 'border-green-300 bg-green-50'
+    : 'border-red-300 bg-red-50';
   return (
-    <div className={`rounded-lg p-3 mb-3 border text-sm ${result.ok ? 'border-green-200 bg-green-50' : 'border-red-200 bg-red-50'}`}>
-      <div className="flex items-center gap-2 mb-1">
-        <Tag cls={result.ok ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}>
-          {result.ok ? 'OK' : `ERROR ${result.status ?? ''}`}
-        </Tag>
-        <span className="font-medium text-gray-700">{label}</span>
-        <span className="ml-auto text-xs text-gray-400">{result.ms}ms</span>
+    <div className={`rounded border p-3 mb-3 ${borderCls}`}>
+      <div className="flex items-center gap-2 mb-2">
+        <Badge ok={ok} expected={isExpected} />
+        <span className="text-sm font-medium">{label}</span>
+        <span className="ml-auto text-xs text-gray-500">{result.ms}ms</span>
       </div>
-      {!result.ok && (
-        <div className="text-xs text-red-700 mt-1 space-y-1">
-          <div><strong>Message:</strong> {result.error}</div>
-          {result.url  && <div><strong>URL:</strong> <span className="font-mono">{result.url}</span></div>}
-          {result.body && <><strong>Server response:</strong><Json data={result.body} /></>}
+
+      {isExpected && (
+        <p className="text-xs text-blue-700">
+          Received <strong>{result.httpStatus}</strong> — this is correct. The endpoint is properly
+          protected and rejects requests that carry no authentication token.
+        </p>
+      )}
+
+      {!ok && !isExpected && (
+        <div className="space-y-2 text-xs">
+          <div>
+            <span className="font-semibold text-red-700">Error: </span>
+            <span className="font-mono text-red-800">{result.error}</span>
+          </div>
+          {result.httpStatus && (
+            <div>
+              <span className="font-semibold text-red-700">HTTP Status: </span>
+              <span className="font-mono text-red-800">{result.httpStatus}</span>
+            </div>
+          )}
+          {result.requestUrl && (
+            <div>
+              <span className="font-semibold text-gray-700">Request URL: </span>
+              <span className="font-mono text-gray-800 break-all">{result.requestUrl}</span>
+            </div>
+          )}
+          {result.requestHeaders && (
+            <details className="mt-1">
+              <summary className="cursor-pointer font-semibold text-gray-700">Request Headers</summary>
+              <JsonBlock data={result.requestHeaders} />
+            </details>
+          )}
+          {result.responseData && (
+            <details className="mt-1" open>
+              <summary className="cursor-pointer font-semibold text-red-700">Server Response Body (raw error)</summary>
+              <JsonBlock data={result.responseData} />
+            </details>
+          )}
         </div>
       )}
-      {result.ok && result.data !== undefined && (
-        <details className="mt-1">
-          <summary className="cursor-pointer text-xs text-green-700 font-semibold">Show response â–¾</summary>
-          <Json data={result.data} />
+
+      {ok && result.data && (
+        <details>
+          <summary className="cursor-pointer text-xs font-semibold text-green-700">Response Data</summary>
+          <JsonBlock data={result.data} />
         </details>
       )}
     </div>
   );
 }
 
-// â”€â”€â”€ Pipeline explainer â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-function PipelineExplainer() {
-  return (
-    <Card title="How the Pipeline Works" accent="blue">
-      <p className="text-sm text-gray-600 mb-4">
-        The <strong>Treatment Map</strong> is <em>not</em> generated by processing the field image.
-        Here is the exact data flow and what each step does:
-      </p>
-      <div className="space-y-3">
-        {[
-          ['1', 'Create Field + Upload Image', 'POST /api/v1/fields',
-            'Stores field metadata in the DB. The image is uploaded to Supabase Storage and the URL is saved. No AI analysis happens here â€” the image is for visual reference only (background of the map grid).'],
-          ['2', 'Scan Leaves (one or more times)', 'POST /api/v1/scans',
-            'Each scan uploads a LEAF PHOTO + field_id. The ML model analyses the leaf image and returns a deficiency prediction (Nitrogen, Phosphorus, etc.) + confidence score. This is what feeds the treatment map.'],
-          ['3', 'Get Prescription / Treatment Map', 'GET /api/v1/prescriptions/{field_id}',
-            'Reads ALL scan records for the field. Calculates health score from scan results, dominant deficiency, fertiliser recommendation, and application rate. The colour-coded treatment grid is built from this score. If 0 scans â†’ "No scan data yet".'],
-        ].map(([n, title, endpoint, desc]) => (
-          <div key={n} className="flex gap-3 bg-gray-50 rounded-lg p-3">
-            <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-indigo-600 text-white text-xs font-bold shrink-0 mt-0.5">{n}</span>
-            <div>
-              <div className="text-sm font-semibold text-gray-800">{title}</div>
-              <code className="text-xs text-indigo-600">{endpoint}</code>
-              <p className="text-xs text-gray-500 mt-1">{desc}</p>
-            </div>
-          </div>
-        ))}
-      </div>
-      <div className="mt-4 bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
-        <strong>If you see "No scan data yet":</strong> no leaf scans have been submitted for that field.
-        Use <strong>Scan Leaf</strong> on the field card to add scans, then re-open Field Map.
-      </div>
-    </Card>
-  );
-}
-
-// â”€â”€â”€ Main component â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// ─────────────────────────────────────────────
+// Main Debug Page
+// ─────────────────────────────────────────────
 export default function Debug() {
-  const [token, setToken]       = useState(null);
-  const [session, setSession]   = useState(null);
-  const [fields, setFields]     = useState([]);
-  const [selectedId, setSelectedId] = useState('');
-  const [r, setR]               = useState({});
-  const [running, setRunning]   = useState(false);
+  const [running, setRunning] = useState(false);
+  const [results, setResults] = useState(null);
 
-  // upload test
-  const [uploadName, setUploadName]   = useState('Debug Field');
-  const [uploadFile, setUploadFile]   = useState(null);
-  const [uploadResult, setUploadResult] = useState(null);
-  const [uploadRunning, setUploadRunning] = useState(false);
-
-  async function checkAuth() {
-    const { data: { session: s } } = await supabase.auth.getSession();
-    setSession(s);
-    const tok = s?.access_token ?? null;
-    setToken(tok);
-    return { tok, s };
-  }
-
-  async function runListFields(tok) {
-    const res = await call(() => axios.get(`${API}/fields`, { headers: authHeader(tok) }).then(r => r.data));
-    if (res.ok) {
-      const list = Array.isArray(res.data) ? res.data : (res.data?.fields ?? res.data?.items ?? []);
-      setFields(list);
-      if (list.length && !selectedId) setSelectedId(list[0].id);
+  // ── Create-field test state ──────────────────
+  const [cfName, setCfName] = useState('Debug Test Field');
+  const [cfCrop, setCfCrop] = useState('');
+  const [cfImage, setCfImage] = useState(null);
+  const [cfRunning, setCfRunning] = useState(false);
+  const [cfResult, setCfResult] = useState(null);
+  // ── Create-field test runner ─────────────────
+  const runCreateFieldTest = async () => {
+    setCfRunning(true);
+    setCfResult(null);
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token ?? null;
+    if (!token) {
+      setCfResult({ status: 'error', ms: 0, error: 'No session — log in first', httpStatus: null, responseData: null });
+      setCfRunning(false);
+      return;
     }
-    return res;
-  }
-
-  async function runPipeline(fieldId) {
-    setRunning(true);
-    setR({});
-
-    const { tok, s } = await checkAuth();
-    const authRes = tok
-      ? { ok: true, ms: 0, data: { user: s?.user?.email } }
-      : { ok: false, ms: 0, error: 'No active Supabase session â€” you must be logged in' };
-    setR(prev => ({ ...prev, auth: authRes }));
-    if (!tok) { setRunning(false); return; }
-
-    const listRes = await runListFields(tok);
-    setR(prev => ({ ...prev, listFields: listRes }));
-
-    const fid = fieldId || selectedId;
-    if (!fid) { setRunning(false); return; }
-
-    const [fieldRes, scansRes, prescRes] = await Promise.all([
-      call(() => axios.get(`${API}/fields/${fid}`, { headers: authHeader(tok) }).then(r => r.data)),
-      call(() => axios.get(`${API}/scans`, { headers: authHeader(tok), params: { field_id: fid, page_size: 50 } }).then(r => r.data)),
-      call(() => axios.get(`${API}/prescriptions/${fid}`, { headers: authHeader(tok), params: { min_scans: 1 } }).then(r => r.data)),
-    ]);
-
-    setR(prev => ({ ...prev, getField: fieldRes, listScans: scansRes, getPrescription: prescRes }));
-    setRunning(false);
-  }
-
-  async function runUploadTest() {
-    setUploadRunning(true);
-    setUploadResult(null);
-    const tok = await getToken();
-    if (!tok) { setUploadResult({ ok: false, ms: 0, error: 'Not logged in' }); setUploadRunning(false); return; }
-    const form = new FormData();
-    form.append('name', uploadName.trim() || 'Debug Field');
-    if (uploadFile) form.append('field_image', uploadFile);
-    const res = await call(() =>
-      axios.post(`${API}/fields`, form, { headers: { ...authHeader(tok), 'Content-Type': 'multipart/form-data' } }).then(r => r.data)
+    const formData = new FormData();
+    formData.append('name', cfName.trim() || 'Debug Test Field');
+    if (cfCrop.trim()) formData.append('crop_type', cfCrop.trim());
+    if (cfImage) formData.append('field_image', cfImage);
+    const r = await runCheck(() =>
+      axios.post(`${API_BASE}/fields`, formData, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'Content-Type': 'multipart/form-data',
+        },
+      }).then(res => res.data)
     );
-    setUploadResult(res);
-    if (res.ok) {
-      await runListFields(tok);
-      if (res.data?.id) setSelectedId(res.data.id);
-    }
-    setUploadRunning(false);
-  }
+    setCfResult(r);
+    setCfRunning(false);
+  };
 
-  useEffect(() => { runPipeline(); }, []); // eslint-disable-line
+  const runAll = async () => {
+    setRunning(true);
+    setResults(null);
 
-  // Derived values
-  const scanData    = r.listScans?.data;
-  const scanList    = scanData ? (Array.isArray(scanData) ? scanData : (scanData?.scans ?? scanData?.items ?? [])) : [];
-  const scanCount   = scanData ? (scanList.length || scanData?.total || 0) : 'â€”';
-  const fieldData   = r.getField?.data;
-  const imageUrl    = fieldData?.field_image_url || fieldData?.image_url || null;
-  const prescData   = r.getPrescription?.data;
-  const healthScore = prescData?.overall_health_score ?? prescData?.health_analysis?.overall_health_score ?? null;
+    // ── 1. Supabase session ──────────────────────────────────
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token ?? null;
+    const tokenPreview = token ? token.slice(0, 20) + '…' : null;
+    const tokenExpiry = session?.expires_at
+      ? new Date(session.expires_at * 1000).toLocaleString()
+      : null;
+
+    // ── 2. Backend health (no auth) ──────────────────────────
+    const health = await runCheck(() =>
+      axios.get(`${API_BASE}/health`).then(r => r.data)
+    );
+
+    // ── 3. Root endpoint (no auth) ───────────────────────────
+    const root = await runCheck(() =>
+      axios.get(API_BASE.replace('/api/v1', '')).then(r => r.data)
+    );
+
+    // ── 4. Fields without auth ───────────────────────────────
+    const fieldsNoAuth = await runCheck(() =>
+      axios.get(`${API_BASE}/fields`).then(r => r.data)
+    );
+
+    // ── 5. Fields with auth ──────────────────────────────────
+    const fieldsWithAuth = token
+      ? await runCheck(() =>
+          axios
+            .get(`${API_BASE}/fields`, {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+            .then(r => r.data)
+        )
+      : { status: 'error', ms: 0, error: 'No Supabase session – user is not logged in' };
+
+    // ── 6. Auth /me with bearer ──────────────────────────────
+    const authMe = token
+      ? await runCheck(() =>
+          axios
+            .get(`${API_BASE}/auth/me`, {
+              headers: { Authorization: `Bearer ${token}` },
+            })
+            .then(r => r.data)
+        )
+      : { status: 'error', ms: 0, error: 'No Supabase session – cannot test /auth/me' };
+
+    setResults({
+      env: {
+        VITE_API_URL: import.meta.env.VITE_API_URL,
+        VITE_SUPABASE_URL: import.meta.env.VITE_SUPABASE_URL,
+        VITE_SUPABASE_ANON_KEY: import.meta.env.VITE_SUPABASE_ANON_KEY,
+        resolvedBase: API_BASE,
+        mode: import.meta.env.MODE,
+      },
+      auth: {
+        hasSession: !!session,
+        userId: session?.user?.id,
+        email: session?.user?.email,
+        provider: session?.user?.app_metadata?.provider,
+        tokenPreview,
+        tokenExpiry,
+        isExpired: session?.expires_at
+          ? session.expires_at * 1000 < Date.now()
+          : null,
+      },
+      health,
+      root,
+      fieldsNoAuth,
+      fieldsWithAuth,
+      authMe,
+    });
+
+    setRunning(false);
+  };
+
+  // Auto-run on mount
+  useEffect(() => {
+    runAll();
+  }, []);
 
   return (
     <div className="min-h-screen bg-gray-100 p-4 md:p-8">
-      <div className="max-w-3xl mx-auto">
-
-        <div className="flex items-start justify-between mb-6">
+      <div className="max-w-4xl mx-auto">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-6">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Field Analysis Debugger</h1>
-            <p className="text-sm text-gray-500 mt-0.5">Step-by-step trace: field upload â†’ leaf scans â†’ treatment map</p>
+            <h1 className="text-2xl font-bold text-gray-900">API Debug Panel</h1>
+            <p className="text-sm text-gray-500 mt-0.5">
+              Diagnoses field fetch &amp; field creation (400/500) errors
+            </p>
           </div>
-          <button onClick={() => runPipeline(selectedId)} disabled={running}
-            className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded-lg">
-            {running ? 'âŸ³  Running…' : 'â–¶  Re-run'}
+          <button
+            onClick={runAll}
+            disabled={running}
+            className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded-lg"
+          >
+            {running ? '⟳ Running…' : '▶ Re-run All Checks'}
           </button>
         </div>
 
-        <PipelineExplainer />
-
-        {/* Step 1 â€“ Auth */}
-        <Card title="Step 1 · Authentication" accent={r.auth?.ok ? 'green' : 'red'}>
-          <ResultRow label="Supabase session" result={r.auth} />
-          {session && (
-            <>
-              <Row label="Email"     value={session.user?.email} mono={false} />
-              <Row label="User ID"   value={session.user?.id} />
-              <Row label="Token exp" value={session.expires_at ? new Date(session.expires_at * 1000).toLocaleString() : '-'} mono={false} />
-            </>
-          )}
-          {!session && !running && (
-            <p className="text-sm text-red-600 mt-2">
-              Not logged in. <a href="/login" className="underline text-blue-600">Go to login â†’</a>
-            </p>
-          )}
-        </Card>
-
-        {/* Step 2 â€“ Fields list + picker */}
-        {r.listFields && (
-          <Card title="Step 2 · Your Fields" accent={r.listFields?.ok ? 'green' : 'red'}>
-            <ResultRow label="GET /api/v1/fields" result={r.listFields} />
-            {fields.length > 0 ? (
-              <div className="mt-3">
-                <label className="block text-xs font-semibold text-gray-500 mb-1">
-                  Select a field to inspect ({fields.length} found)
-                </label>
-                <select
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                  value={selectedId}
-                  onChange={e => setSelectedId(e.target.value)}
-                >
-                  {fields.map(f => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} â€” {f.crop_type || 'no crop'} · {f.id.slice(0,8)}…
-                    </option>
-                  ))}
-                </select>
-                <button onClick={() => runPipeline(selectedId)} disabled={running}
-                  className="mt-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 text-white text-xs font-medium px-3 py-1.5 rounded-lg">
-                  Inspect selected field
-                </button>
-              </div>
-            ) : r.listFields?.ok ? (
-              <p className="text-sm text-amber-700 mt-2 bg-amber-50 rounded p-2">
-                No fields found. Create a field first using the Upload Test below.
-              </p>
-            ) : null}
-          </Card>
-        )}
-
-        {/* Step 3 â€“ Field details + image */}
-        {r.getField && (
-          <Card title="Step 3 · Field Details + Image URL" accent={r.getField?.ok ? 'green' : 'red'}>
-            <ResultRow label={`GET /api/v1/fields/${selectedId?.slice(0,8)}…`} result={r.getField} />
-            {fieldData && (
-              <div className="mt-3 space-y-1">
-                <Row label="Field ID"   value={fieldData.id} />
-                <Row label="Field Name" value={fieldData.name} mono={false} />
-                <Row label="Crop Type"  value={fieldData.crop_type || 'â€”'} mono={false} />
-                <Row label="Image URL"  value={imageUrl || 'null â€” no image uploaded'} dim={!imageUrl} />
-              </div>
-            )}
-            {imageUrl ? (
-              <div className="mt-3">
-                <p className="text-xs font-semibold text-gray-500 mb-1">Image preview:</p>
-                <img src={imageUrl} alt="field"
-                  className="w-full max-h-48 object-cover rounded-lg border border-gray-200"
-                  onError={e => { e.target.style.display='none'; e.target.nextSibling.style.display='block'; }} />
-                <div style={{display:'none'}}
-                  className="text-xs text-red-600 bg-red-50 border border-red-200 rounded p-2 mt-1">
-                  âš ï¸ Image URL exists in DB but the image failed to load. The file may have been deleted
-                  from storage or the bucket is not public.
-                </div>
-              </div>
-            ) : fieldData && (
-              <div className="mt-3 bg-amber-50 border border-amber-200 rounded-lg p-3 text-xs text-amber-800">
-                <strong>No image URL stored.</strong> Either no image was uploaded when the field was created,
-                or the upload step failed silently. Use the Upload Test below to test with an image.
-              </div>
-            )}
-          </Card>
-        )}
-
-        {/* Step 4 â€“ Scans */}
-        {r.listScans && (
-          <Card title="Step 4 · Leaf Scans for this Field"
-            accent={r.listScans?.ok ? (scanCount === 0 ? 'yellow' : 'green') : 'red'}>
-            <ResultRow label={`GET /api/v1/scans?field_id=…`} result={r.listScans} />
-            {r.listScans?.ok && (
-              <div className="mt-3">
-                <div className="flex items-center gap-2 mb-3">
-                  <Tag cls={scanCount > 0 ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}>
-                    {scanCount} scan{scanCount !== 1 ? 's' : ''}
-                  </Tag>
-                  <span className="text-sm text-gray-600">stored for this field</span>
-                </div>
-                {scanCount === 0 ? (
-                  <div className="bg-amber-50 border border-amber-300 rounded-lg p-3 text-xs text-amber-800 space-y-1">
-                    <p><strong>âš ï¸ This is why the Treatment Map shows "No scan data yet".</strong></p>
-                    <p>The field image does NOT get processed into the treatment grid.
-                    The grid is built from LEAF SCAN results. Submit leaf scans via <strong>Scan Leaf</strong>
-                    on the field card, then the treatment map will populate with real data.</p>
-                    <p className="font-semibold mt-1">Action required: submit at least 1 leaf scan for this field.</p>
-                  </div>
-                ) : (
-                  <>
-                    <p className="text-xs text-green-700 mb-2">
-                      âœ… {scanCount} scan(s) found â€” treatment map should generate.
-                    </p>
-                    {scanList.slice(0, 6).map((s, i) => (
-                      <div key={i} className="text-xs bg-gray-50 rounded p-2 mb-1 font-mono text-gray-700">
-                        #{i+1} &nbsp;id={s.id?.slice(0,8)}… &nbsp;
-                        deficiency={s.predicted_deficiency || s.deficiency || '?'} &nbsp;
-                        confidence={s.confidence_score ?? s.confidence ?? '?'} &nbsp;
-                        date={s.created_at?.slice(0,10) || '?'}
-                      </div>
-                    ))}
-                  </>
-                )}
-              </div>
-            )}
-          </Card>
-        )}
-
-        {/* Step 5 â€“ Prescription */}
-        {r.getPrescription && (
-          <Card title="Step 5 · Prescription / Treatment Map Data"
-            accent={r.getPrescription?.ok ? 'green' : (scanCount === 0 ? 'yellow' : 'red')}>
-            <ResultRow label={`GET /api/v1/prescriptions/${selectedId?.slice(0,8)}…`} result={r.getPrescription} />
-            {r.getPrescription?.ok && prescData && (
-              <div className="mt-3 space-y-1">
-                <Row label="Health Score"     value={healthScore !== null ? `${healthScore} / 100` : 'â€”'} />
-                <Row label="Dominant Def."    value={prescData.dominant_deficiency || prescData.health_analysis?.dominant_deficiency || 'â€”'} mono={false} />
-                <Row label="Total Scans Used" value={String(prescData.total_scans ?? prescData.health_analysis?.total_scans ?? 'â€”')} />
-                <Row label="Fertiliser"       value={prescData.recommendations?.[0]?.fertilizer_name || 'â€”'} mono={false} />
-                <Row label="Rate / acre"      value={prescData.recommendations?.[0]?.application_rate_per_acre ? `${prescData.recommendations[0].application_rate_per_acre} kg/acre` : 'â€”'} mono={false} />
-              </div>
-            )}
-            {!r.getPrescription?.ok && (
-              <div className="mt-3 rounded-lg p-3 bg-red-50 border border-red-200 text-xs text-red-700">
-                {scanCount === 0
-                  ? <p><strong>Expected failure</strong> â€” no scans exist so no prescription can be generated.</p>
-                  : <><p><strong>Scans exist but prescription failed.</strong></p>{r.getPrescription?.body && <Json data={r.getPrescription.body} />}</>
-                }
-              </div>
-            )}
-          </Card>
-        )}
-
-        {/* Upload test */}
-        <Card title="â†³ Upload Test â€” POST /api/v1/fields (with image)" accent="blue">
-          <p className="text-xs text-gray-500 mb-3">
-            Tests field creation + image upload end-to-end. Confirms the image URL is returned and accessible.
-          </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 mb-1">Field Name *</label>
-              <input className="w-full border border-gray-300 rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                value={uploadName} onChange={e => setUploadName(e.target.value)} />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-gray-500 mb-1">Image <span className="font-normal text-gray-400">(optional)</span></label>
-              <input type="file" accept="image/jpeg,image/png,image/webp" className="text-sm"
-                onChange={e => setUploadFile(e.target.files?.[0] ?? null)} />
-              {uploadFile && <p className="text-xs text-gray-400 mt-0.5">{uploadFile.name} · {(uploadFile.size/1024).toFixed(1)} KB</p>}
-            </div>
+        {running && (
+          <div className="text-center py-12 text-gray-500">
+            <div className="inline-block w-8 h-8 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mb-3" />
+            <p>Running diagnostics…</p>
           </div>
-          <button onClick={runUploadTest} disabled={uploadRunning}
-            className="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded-lg mb-3">
-            {uploadRunning ? 'â³ Uploading…' : 'â–¶ Create Field + Upload Image'}
-          </button>
-          {uploadResult && (
-            <>
-              <ResultRow label="POST /api/v1/fields" result={uploadResult} />
-              {uploadResult.ok && (
-                <div className="text-xs text-green-700 space-y-1 mt-1">
-                  <p>âœ… Field created. id = <code>{uploadResult.data?.id}</code></p>
-                  {uploadResult.data?.field_image_url ? (
-                    <>
-                      <p>âœ… Image URL: <code className="break-all">{uploadResult.data.field_image_url}</code></p>
-                      <img src={uploadResult.data.field_image_url} alt="uploaded"
-                        className="w-full max-h-40 object-cover rounded-lg border border-green-200 mt-2"
-                        onError={e => { e.target.style.display='none'; e.target.nextSibling.style.display='block'; }} />
-                      <div style={{display:'none'}} className="text-red-600 bg-red-50 border border-red-200 rounded p-2">
-                        âš ï¸ URL returned but image failed to load â€” Supabase storage bucket may not be public.
-                      </div>
-                    </>
-                  ) : uploadFile ? (
-                    <p className="text-amber-700">âš ï¸ Field created but field_image_url is null â€” image upload failed silently. Check backend logs for StorageService errors.</p>
-                  ) : (
-                    <p>No image included in this request.</p>
-                  )}
-                  <p className="text-gray-500 mt-2 font-semibold">Next: add leaf scans to this field via Scan Leaf, then open Field Map.</p>
+        )}
+
+        {results && (
+          <>
+            {/* ── Environment variables ── */}
+            <Section title="1 · Environment Variables">
+              <Row label="MODE" value={results.env.mode} />
+              <Row label="VITE_API_URL" value={results.env.VITE_API_URL} />
+              <Row label="Resolved API Base" value={results.env.resolvedBase} />
+              <Row label="VITE_SUPABASE_URL" value={results.env.VITE_SUPABASE_URL} />
+              <Row
+                label="VITE_SUPABASE_ANON_KEY"
+                value={results.env.VITE_SUPABASE_ANON_KEY}
+                redact
+              />
+            </Section>
+
+            {/* ── Auth status ── */}
+            <Section title="2 · Supabase Auth Session">
+              <div className="flex items-center gap-2 mb-3">
+                <Badge ok={results.auth.hasSession} />
+                <span className="text-sm font-medium">
+                  {results.auth.hasSession ? 'User is signed in' : 'No active session — user is NOT logged in'}
+                </span>
+              </div>
+              {results.auth.hasSession && (
+                <>
+                  <Row label="User ID" value={results.auth.userId} />
+                  <Row label="Email" value={results.auth.email} mono={false} />
+                  <Row label="Provider" value={results.auth.provider} />
+                  <Row label="Token Preview" value={results.auth.tokenPreview} />
+                  <Row label="Token Expiry" value={results.auth.tokenExpiry} mono={false} />
+                  <Row
+                    label="Token Expired?"
+                    value={
+                      results.auth.isExpired === null
+                        ? 'unknown'
+                        : results.auth.isExpired
+                        ? '⚠️ YES — token has expired'
+                        : 'No'
+                    }
+                    mono={false}
+                  />
+                </>
+              )}
+              {!results.auth.hasSession && (
+                <p className="text-sm text-red-600 mt-2">
+                  <strong>Root cause candidate:</strong> The backend requires a valid Bearer token. Without
+                  a session the request is rejected with a 401/500. Please{' '}
+                  <a href="/login" className="underline text-blue-600">log in</a> and re-run checks.
+                </p>
+              )}
+            </Section>
+
+            {/* ── Backend health ── */}
+            <Section title="3 · Backend Connectivity">
+              <ResultCard label="GET /api/v1/health  (no auth)" result={results.health} />
+              <ResultCard label="GET /  (root, no auth)" result={results.root} />
+              {results.health.status === 'error' && (
+                <div className="text-sm text-red-700 bg-red-50 border border-red-200 rounded p-3 mt-2">
+                  <strong>Backend unreachable.</strong> Possible causes:
+                  <ul className="list-disc ml-5 mt-1 space-y-1">
+                    <li>Backend server is not running</li>
+                    <li><code>VITE_API_URL</code> is wrong (currently: <code>{results.env.resolvedBase}</code>)</li>
+                    <li>CORS is blocking the request</li>
+                    <li>Port mismatch — backend may be on a different port</li>
+                  </ul>
                 </div>
               )}
-            </>
-          )}
-        </Card>
+            </Section>
 
-        <p className="text-xs text-center text-gray-400 pb-8">/debug · {new Date().toLocaleString()}</p>
+            {/* ── Fields endpoint ── */}
+            <Section title="4 · Fields Endpoint — Core Diagnostic">
+              <ResultCard
+                label="GET /api/v1/fields  (WITHOUT auth token)"
+                result={results.fieldsNoAuth}
+                expectedStatus={401}
+              />
+              <ResultCard
+                label="GET /api/v1/fields  (WITH auth token)"
+                result={results.fieldsWithAuth}
+              />
+              <ResultCard
+                label="GET /api/v1/auth/me  (WITH auth token)"
+                result={results.authMe}
+              />
+
+              {/* Analysis */}
+              {(results.fieldsWithAuth.status === 'error') && (
+                <div className="text-sm bg-yellow-50 border border-yellow-200 rounded p-3 mt-3 space-y-1">
+                  <p className="font-semibold text-yellow-800">Diagnosis for fields 500 error:</p>
+                  {results.health.status === 'error' && (
+                    <p className="text-red-700">• Backend is not reachable at all — fix connectivity first.</p>
+                  )}
+                  {results.health.status === 'ok' && !results.auth.hasSession && (
+                    <p className="text-red-700">• No session token → backend rejects auth → likely propagates as 500. Log in and re-test.</p>
+                  )}
+                  {results.health.status === 'ok' && results.auth.hasSession && results.auth.isExpired && (
+                    <p className="text-red-700">• Session token is <strong>expired</strong>. Sign out and sign back in.</p>
+                  )}
+                  {results.health.status === 'ok' && results.auth.hasSession && !results.auth.isExpired && (
+                    <p className="text-orange-700">
+                      • Backend is up and token looks valid, but fields still fails.
+                      Check the "Server Response Body" above for the exact Python traceback.
+                      Common causes: database migration not run, PostGIS missing, env vars missing in backend.
+                    </p>
+                  )}
+                  {results.fieldsWithAuth.responseData && (
+                    <div>
+                      <p className="font-semibold text-gray-700 mt-2">Raw server error body:</p>
+                      <JsonBlock data={results.fieldsWithAuth.responseData} />
+                    </div>
+                  )}
+                </div>
+              )}
+            </Section>
+
+            {/* ── Create field test ── */}
+            <Section title="5 · Create Field Test (POST /api/v1/fields)">
+              <p className="text-xs text-gray-500 mb-3">
+                Fires the exact same <code>multipart/form-data</code> POST that the Fields page uses.
+                Pinpoints 400 / 422 validation errors and image-upload failures.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Field Name <span className="text-red-500">*</span></label>
+                  <input
+                    className="w-full border border-gray-300 rounded px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    value={cfName}
+                    onChange={e => setCfName(e.target.value)}
+                    placeholder="Debug Test Field"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-gray-600 mb-1">Crop Type <span className="text-gray-400">(optional)</span></label>
+                  <select
+                    className="w-full border border-gray-300 rounded px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400"
+                    value={cfCrop}
+                    onChange={e => setCfCrop(e.target.value)}
+                  >
+                    <option value="">-- none --</option>
+                    {['Wheat','Rice','Corn','Soybean','Cotton','Sugarcane','Vegetables','Fruits','Other'].map(c => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-gray-600 mb-1">
+                    Field Image <span className="text-gray-400">(optional — JPG / PNG / WebP, max 50 MB)</span>
+                  </label>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="text-sm"
+                    onChange={e => setCfImage(e.target.files?.[0] ?? null)}
+                  />
+                  {cfImage && (
+                    <p className="text-xs text-gray-500 mt-1">
+                      Selected: <strong>{cfImage.name}</strong> ({(cfImage.size / 1024).toFixed(1)} KB, {cfImage.type})
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <button
+                onClick={runCreateFieldTest}
+                disabled={cfRunning}
+                className="bg-green-600 hover:bg-green-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded-lg mb-3"
+              >
+                {cfRunning ? '⏳ Sending…' : '▶ Send POST /api/v1/fields'}
+              </button>
+
+              {cfResult && (
+                <>
+                  <ResultCard label="POST /api/v1/fields" result={cfResult} />
+
+                  {/* Detailed diagnosis */}
+                  {cfResult.status === 'error' && (
+                    <div className="text-sm bg-yellow-50 border border-yellow-200 rounded p-3 mt-2 space-y-1">
+                      <p className="font-semibold text-yellow-800">Diagnosis:</p>
+                      {cfResult.httpStatus === 400 && (() => {
+                        const raw = JSON.stringify(cfResult.responseData ?? '');
+                        const isDbConstraint = raw.includes('not-null constraint') || raw.includes('violates') || raw.includes('DatabaseError');
+                        return isDbConstraint ? (
+                          <p className="text-red-700">
+                            <strong>400 — Database constraint violation.</strong> A column in the{' '}
+                            <code>fields</code> table still has a <code>NOT NULL</code> constraint that
+                            the model treats as nullable. Run{' '}
+                            <code>alembic upgrade head</code> to apply the latest migration that drops
+                            those constraints. The exact column is named in the "Server Response Body" above.
+                          </p>
+                        ) : (
+                          <p className="text-red-700">
+                            <strong>400 Bad Request</strong> — input validation rejected the payload.
+                            Most common cause: crop type or field name failed the validator.
+                            The exact rule that fired is in the "Server Response Body" above.
+                          </p>
+                        );
+                      })()}
+                      {cfResult.httpStatus === 422 && (
+                        <p className="text-red-700">
+                          <strong>422 Unprocessable Entity</strong> — Pydantic schema validation failed.
+                          Check the <code>detail</code> array in the response body for the exact field/rule.
+                        </p>
+                      )}
+                      {cfResult.httpStatus === 401 && (
+                        <p className="text-red-700">
+                          <strong>401 Unauthorized</strong> — token missing or expired. Re-run the main checks first.
+                        </p>
+                      )}
+                      {cfResult.httpStatus === 500 && (
+                        <p className="text-orange-700">
+                          <strong>500 Internal Server Error</strong> — backend code crashed.
+                          Check the Python traceback in the response body, then check backend logs.
+                        </p>
+                      )}
+                      {cfResult.responseData && (
+                        <div>
+                          <p className="font-semibold text-gray-700 mt-2">Raw server error:</p>
+                          <JsonBlock data={cfResult.responseData} />
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {cfResult.status === 'ok' && (
+                    <p className="text-green-700 text-sm mt-1">
+                      ✅ Field created successfully (id: <code>{cfResult.data?.id}</code>).
+                      The create-field flow is working end-to-end.
+                      {cfResult.data?.field_image_url
+                        ? ' Image was uploaded successfully.'
+                        : cfImage
+                        ? ' ⚠️ Field was created but the image URL is empty — image upload may have silently failed. Check backend logs.'
+                        : ''}
+                    </p>
+                  )}
+                </>
+              )}
+            </Section>
+
+            {/* ── Summary verdict ── */}
+            <Section title="6 · Overall Verdict">
+              {(() => {
+                const backendOk = results.health.status === 'ok';
+                const sessionOk = results.auth.hasSession && !results.auth.isExpired;
+                const fieldsOk = results.fieldsWithAuth.status === 'ok';
+
+                if (fieldsOk) {
+                  return <p className="text-green-700 font-medium">✅ Everything looks healthy. Fields API is responding correctly.</p>;
+                }
+                if (!backendOk) {
+                  return <p className="text-red-700 font-medium">🔴 Backend is unreachable. Start your FastAPI server and/or fix VITE_API_URL.</p>;
+                }
+                if (!sessionOk) {
+                  return <p className="text-red-700 font-medium">🟡 Backend is running but user is not authenticated. Log in first.</p>;
+                }
+                return (
+                  <div>
+                    <p className="text-orange-700 font-medium">🟠 Backend is running and user is authenticated — but the fields endpoint returns an error.</p>
+                    <p className="text-sm text-gray-600 mt-1">
+                      Expand the "Server Response Body" in Section 4 above — it contains the Python traceback
+                      that pinpoints the exact cause (missing DB table, env var, etc.).
+                    </p>
+                  </div>
+                );
+              })()}
+            </Section>
+
+            <p className="text-xs text-gray-400 text-center pb-8">
+              Navigate to <code>/debug</code> any time · Last run: {new Date().toLocaleTimeString()}
+            </p>
+          </>
+        )}
       </div>
     </div>
   );
