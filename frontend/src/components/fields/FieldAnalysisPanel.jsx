@@ -282,8 +282,7 @@ const FieldAnalysisPanel = ({ field, isOpen, onClose, onScanNow }) => {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-amber-900">No scan data yet</p>
                     <p className="text-xs text-amber-700 mt-0.5 leading-snug">
-                      Go to a zone in your field, take a close-up leaf photo, and submit it as a scan.
-                      Each scan runs through the AI model and fills in one zone of this map.
+                      The grid shows suggested scan locations. Scan a leaf from each zone to reveal its health status.
                     </p>
                     {onScanNow && (
                       <button
