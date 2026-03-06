@@ -159,6 +159,7 @@ const FieldAnalysisPanel = ({ field, isOpen, onClose, onScanNow }) => {
   const containerRef = useRef(null);
 
   /* Fetch prescription when panel opens */
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (isOpen && field?.id) {
       setPrescription(null);

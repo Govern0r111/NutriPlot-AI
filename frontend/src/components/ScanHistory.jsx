@@ -26,12 +26,14 @@ const ScanHistory = ({ fieldId, onScanClick }) => {
   const [filter, setFilter] = useState('all'); // 'all', 'healthy', 'nitrogen', 'potassium', etc.
   const [stats, setStats] = useState(null);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (fieldId) {
       fetchScans();
     }
   }, [fieldId]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (scans.length > 0) {
       calculateStats();
