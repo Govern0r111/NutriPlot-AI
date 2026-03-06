@@ -21,7 +21,7 @@ jupyter==1.0.0
 notebook==7.0.0
 
 # Progress bars
-tqdm==4.66.0
+tqdm==4.67.3
 
 # For Colab notebook (install in Colab, not locally):
 # These are pre-installed in Colab:
