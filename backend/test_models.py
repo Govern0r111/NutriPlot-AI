@@ -18,6 +18,7 @@ from utils.geospatial import (
     coordinates_to_wkt,
 )
 import logging
+import pytest
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -68,6 +69,7 @@ def test_user_model():
         return None
 
 
+@pytest.mark.requires_db
 def test_field_model(user_id):
     """Test Field model with PostGIS geometry"""
     logger.info("\n" + "=" * 60)
@@ -140,6 +142,7 @@ def test_field_model(user_id):
         return None
 
 
+@pytest.mark.requires_db
 def test_scan_model(user_id, field_id):
     """Test Scan model with GPS location"""
     logger.info("\n" + "=" * 60)
@@ -188,6 +191,7 @@ def test_scan_model(user_id, field_id):
         return None
 
 
+@pytest.mark.requires_db
 def test_soft_delete(field_id):
     """Test soft delete functionality"""
     logger.info("\n" + "=" * 60)
