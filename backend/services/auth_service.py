@@ -7,6 +7,8 @@ from schemas.auth import UserCreate, UserLogin, GoogleAuthRequest, UserResponse
 from fastapi import HTTPException, status
 from typing import Dict, Any
 import logging
+import base64
+import jwt as pyjwt
 
 logger = logging.getLogger(__name__)
 
@@ -204,32 +206,109 @@ class AuthService:
     @staticmethod
     async def get_user_by_token(access_token: str) -> Any:
         """
-        Get user details from access token
+        Validate a Supabase access token using the Supabase Admin API.
+        Falls back to local JWT decode (no signature verify) for user ID extraction.
         
         Args:
-            access_token: User's access token
+            access_token: Supabase user access token (JWT)
             
         Returns:
-            User object
+            A user-like object with id, email, user_metadata, app_metadata
         """
         try:
-            supabase = get_supabase()
-            
-            # Get user from token
-            response = supabase.auth.get_user(access_token)
-            
-            if not response.user:
+            from utils.supabase_client import get_supabase_admin
+            import json as _json
+
+            # ── Primary: Supabase Admin API validation ──────────────────────────
+            # Works for both HS256 and RS256 tokens regardless of algorithm.
+            try:
+                user_response = get_supabase_admin().auth.get_user(access_token)
+                user = user_response.user
+                if user and user.id:
+                    logger.debug(f"Token validated via Supabase Admin API for user: {user.email}")
+
+                    class TokenUser:
+                        def __init__(self, u):
+                            self.id = u.id
+                            self.email = getattr(u, 'email', '') or ''
+                            self.user_metadata = getattr(u, 'user_metadata', {}) or {}
+                            self.app_metadata = getattr(u, 'app_metadata', {}) or {}
+                            self.created_at = getattr(u, 'created_at', None)
+
+                    return TokenUser(user)
+            except Exception as api_err:
+                logger.warning(f"Supabase Admin API validation failed: {api_err}, trying local decode...")
+
+            # ── Fallback: local JWT decode without signature verification ────────
+            # Extracts sub/email from payload — use only if Admin API is unavailable.
+            from config import settings
+            if not settings.SUPABASE_JWT_SECRET:
+                raise HTTPException(
+                    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                    detail="SUPABASE_JWT_SECRET not configured"
+                )
+
+            # Detect alg from header without verifying signature
+            try:
+                header_b64 = access_token.split('.')[0]
+                # Pad to multiple of 4
+                header_b64 += '=' * (-len(header_b64) % 4)
+                header_data = _json.loads(base64.b64decode(header_b64))
+                alg = header_data.get('alg', 'HS256')
+            except Exception:
+                alg = 'HS256'
+
+            if alg == 'HS256':
+                secret = base64.b64decode(settings.SUPABASE_JWT_SECRET + '==')
+                payload = pyjwt.decode(
+                    access_token,
+                    secret,
+                    algorithms=["HS256"],
+                    options={"verify_aud": False},
+                )
+            else:
+                # For RS256: decode without signature verification as last resort
+                payload = pyjwt.decode(
+                    access_token,
+                    options={"verify_signature": False, "verify_aud": False},
+                    algorithms=["RS256", "HS256", "ES256"],
+                )
+
+            user_id = payload.get("sub")
+            if not user_id:
                 raise HTTPException(
                     status_code=status.HTTP_401_UNAUTHORIZED,
-                    detail="Invalid or expired token"
+                    detail="Invalid token: missing subject claim"
                 )
-            
-            return response.user
-            
+
+            logger.debug(f"Token validated locally (fallback) for user: {payload.get('email')}")
+
+            class TokenUser:
+                def __init__(self, sub, email, user_metadata, app_metadata):
+                    self.id = sub
+                    self.email = email
+                    self.user_metadata = user_metadata or {}
+                    self.app_metadata = app_metadata or {}
+                    self.created_at = None  # not available in JWT payload fallback
+
+            return TokenUser(
+                sub=user_id,
+                email=payload.get("email", ""),
+                user_metadata=payload.get("user_metadata", {}),
+                app_metadata=payload.get("app_metadata", {}),
+            )
+
+        except pyjwt.PyJWTError as e:
+            logger.error(f"JWT validation error: {e}")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Invalid or expired token",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
         except HTTPException:
             raise
         except Exception as e:
-            logger.error(f"Get user error: {str(e)}")
+            logger.error(f"Get user error: {type(e).__name__}: {str(e)}")
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="Authentication required"

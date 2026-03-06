@@ -13,6 +13,7 @@ class SupabaseClient:
     """Singleton Supabase client"""
     
     _instance: Client = None
+    _admin_instance: Client = None
     
     @classmethod
     def get_client(cls) -> Client:
@@ -32,14 +33,17 @@ class SupabaseClient:
     @classmethod
     def get_admin_client(cls) -> Client:
         """Get Supabase client with service role key (admin privileges)"""
-        try:
-            return create_client(
-                supabase_url=settings.SUPABASE_URL,
-                supabase_key=settings.SUPABASE_SERVICE_KEY
-            )
-        except Exception as e:
-            logger.error(f"Failed to initialize Supabase admin client: {e}")
-            raise
+        if cls._admin_instance is None:
+            try:
+                cls._admin_instance = create_client(
+                    supabase_url=settings.SUPABASE_URL,
+                    supabase_key=settings.SUPABASE_SERVICE_KEY
+                )
+                logger.info("Supabase admin client initialized successfully")
+            except Exception as e:
+                logger.error(f"Failed to initialize Supabase admin client: {e}")
+                raise
+        return cls._admin_instance
 
 
 # Convenience function to get client

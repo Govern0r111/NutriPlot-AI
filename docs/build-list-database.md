@@ -28,6 +28,14 @@
 - 🗄️ **Database:** 3 tables, 12 indexes, 8 RLS policies, 3 functions
 - ⚙️ **Automation:** Weekly maintenance dashboard with 7 health checks
 
+**Latest Updates (Feb 27, 2026):**
+- ✅ **Phase 8 UX Pivot DB Changes** - COMPLETE
+  - `field_image_url TEXT` column added to `fields` table via Alembic migration `a1f2c3d4e5f6`
+  - `boundary` column made nullable (fields can now be image-only, no polygon required)
+  - `field-images` Supabase storage bucket active
+  - RLS policy `field-images-public-read` (SELECT, `true`)
+  - RLS policy `field-images-user-write` (INSERT+DELETE, auth UID path check)
+
 **Latest Updates (Feb 13, 2026):**
 - ✅ Phase 19 Complete: Backend team coordination materials
   - BACKEND_INTEGRATION_GUIDE.md: Complete integration documentation

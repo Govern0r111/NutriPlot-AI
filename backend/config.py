@@ -6,6 +6,9 @@ from pydantic_settings import BaseSettings
 from typing import List
 import os
 
+# Always resolve .env relative to the project root (one level above this file)
+_ROOT_ENV_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
+
 
 class Settings(BaseSettings):
     """Application settings loaded from environment variables"""
@@ -22,6 +25,7 @@ class Settings(BaseSettings):
     SUPABASE_URL: str = ""
     SUPABASE_KEY: str = ""
     SUPABASE_SERVICE_KEY: str = ""
+    SUPABASE_JWT_SECRET: str = ""  # Used for local JWT validation (avoids outbound SSL)
     
     # Google OAuth Configuration
     GOOGLE_CLIENT_ID: str = ""
@@ -59,9 +63,10 @@ class Settings(BaseSettings):
     # Storage Configuration
     STORAGE_BUCKET_SCANS: str = "leaf-scans"
     STORAGE_BUCKET_THUMBNAILS: str = "leaf-thumbnails"
+    STORAGE_BUCKET_FIELDS: str = "field-images"
     
     # ML Model Configuration
-    MODEL_PATH: str = "./models/nutriplot_model_v1.h5"
+    MODEL_PATH: str = "../ml/models/nutriplot_model_v1.h5"
     MODEL_VERSION: str = "v1.0"
     CONFIDENCE_THRESHOLD: float = 0.7
     
@@ -113,9 +118,10 @@ class Settings(BaseSettings):
     COMPRESSION_MINIMUM_SIZE: int = 1000  # Minimum response size to compress (bytes)
     
     class Config:
-        env_file = ".env"
+        env_file = _ROOT_ENV_PATH
         env_file_encoding = "utf-8"
         case_sensitive = True
+        extra = "ignore"  # Ignore VITE_* and any other non-backend vars in the global .env
 
 
 # Global settings instance

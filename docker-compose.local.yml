@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgis/postgis:15-3.4
+    container_name: nutriplot-postgres
+    environment:
+      POSTGRES_DB: nutriplot
+      POSTGRES_USER: nutriplot_user
+      POSTGRES_PASSWORD: nutriplot_dev_password
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nutriplot_user -d nutriplot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - nutriplot-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  nutriplot-network:
+    driver: bridge

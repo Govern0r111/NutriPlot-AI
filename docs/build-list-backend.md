@@ -6,11 +6,21 @@
 
 ---
 
-## 🎯 **PROGRESS UPDATE (Feb 15, 2026)**
+## 🎯 **PROGRESS UPDATE (Feb 27, 2026)**
 
-**✅ ALL 18 PHASES COMPLETE - PRODUCTION READY!**
+**✅ ALL 18 PHASES COMPLETE + PHASE 8 UX PIVOT - PRODUCTION READY!**
 
 **Latest Milestone:**
+- ✅ **Phase 8 UX Pivot Backend Changes** - COMPLETE (Feb 27, 2026)
+  - `config.py`: Added `STORAGE_BUCKET_FIELDS = "field-images"`
+  - `models/field.py`: `field_image_url` column added; `boundary` made nullable
+  - `schemas/field.py`: `coordinates` optional; `field_image_url` in all field responses
+  - `schemas/scan.py`: `field_id` now optional
+  - `services/field_service.py`: Coordinates guard + `field_image_url` in response
+  - `routes/field.py`: `POST /fields` rewritten as `multipart/form-data` (Form + File)
+  - `routes/scan.py`: Optional `field_id`/`image`; `field_image` upload to `field-images` bucket
+  - Alembic migration `a1f2c3d4e5f6` applied (`field_image_url` + nullable boundary)
+
 - ✅ **Phase 16: Logging & Monitoring** - VERIFIED & OPERATIONAL (Feb 15, 2026)
   - Structured JSON logging active
   - Request/response logging with correlation IDs

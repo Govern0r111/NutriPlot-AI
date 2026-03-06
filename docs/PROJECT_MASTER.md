@@ -4,7 +4,19 @@
 **Project Type:** Web Application with AI/ML Integration  
 **Team Size:** 4 Developers  
 **Estimated Timeline:** 12-16 weeks (concurrent development)  
-**Last Updated:** February 6, 2026
+**Last Updated:** February 27, 2026
+
+---
+
+## ⚠️ Active Changes (Feb 27, 2026)
+
+Three confirmed UX changes are in active implementation. Full details in `docs/context.md`.
+
+| # | Change | Status |
+|---|--------|--------|
+| 1 | Post-login redirect to proper sidebar dashboard | Ready to implement |
+| 2 | Replace Leaflet map drawing with drone/satellite image upload | Ready to implement |
+| 3 | Dual-image scan flow (field image required, leaf image optional) | Ready to implement |
 
 ---
 
@@ -18,17 +30,20 @@ This master document serves as the central index for all NutriPlot AI project do
 
 ### Person 0 (You) - Frontend Development Lead
 **Primary Focus:** User Interface, User Experience, Client-Side Logic  
-**Tech Stack:** React.js, Vite, Tailwind CSS, Leaflet, React-Leaflet
+**Tech Stack:** React.js, Vite, Tailwind CSS, browser-image-compression  
+**Note:** Leaflet / react-leaflet / leaflet-draw removed — replaced by image upload flow.
 
 **📄 Your Documentation:**
 - **Technical Specification:** [fd.md](fd.md)
 - **Build Checklist:** [build-list-frontend.md](build-list-frontend.md)
+- **Active Changes:** [context.md](context.md)
 
 **Key Deliverables:**
 - Responsive web application (mobile-first)
-- Interactive mapping interface with field boundary drawing
-- Camera capture and image compression
-- Offline-capable Progressive Web App (PWA)
+- Drone/satellite image upload for field definition (replaces map drawing)
+- Dual-image scan wizard (field image required + optional leaf image)
+- Sidebar-based dashboard as post-login landing page
+- Camera capture and image compression for leaf images
 - Diagnostic results visualization
 - PDF generation for prescriptions
 

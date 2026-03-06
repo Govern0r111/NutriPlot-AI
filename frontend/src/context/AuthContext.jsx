@@ -57,6 +57,12 @@ export const AuthProvider = ({ children }) => {
     });
 
     if (error) throw error;
+
+    // data.session is null when email is not yet confirmed
+    if (!data.session) {
+      throw new Error('Please confirm your email address before logging in. Check your inbox for a confirmation link.');
+    }
+
     setUser(data.user);
     return data;
   };

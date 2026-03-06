@@ -2,7 +2,7 @@
 Database Connection and Session Management
 SQLAlchemy setup for PostgreSQL with PostGIS support
 """
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, Session
 from sqlalchemy.pool import QueuePool
@@ -109,7 +109,7 @@ def test_db_connection() -> bool:
     try:
         # Try to execute a simple query
         with engine.connect() as conn:
-            result = conn.execute("SELECT 1 as test")
+            result = conn.execute(text("SELECT 1 as test"))
             row = result.fetchone()
             
             if row and row[0] == 1:
@@ -117,7 +117,7 @@ def test_db_connection() -> bool:
                 
                 # Check PostGIS extension
                 result = conn.execute(
-                    "SELECT PostGIS_Version();"
+                    text("SELECT PostGIS_Version();")
                 )
                 version = result.fetchone()
                 if version:
@@ -145,18 +145,18 @@ def get_db_info() -> dict:
     try:
         with engine.connect() as conn:
             # Get PostgreSQL version
-            result = conn.execute("SELECT version();")
+            result = conn.execute(text("SELECT version();"))
             pg_version = result.fetchone()[0]
             
             # Get PostGIS version
             try:
-                result = conn.execute("SELECT PostGIS_Version();")
+                result = conn.execute(text("SELECT PostGIS_Version();"))
                 postgis_version = result.fetchone()[0]
             except:
                 postgis_version = "Not installed"
             
             # Get database name
-            result = conn.execute("SELECT current_database();")
+            result = conn.execute(text("SELECT current_database();"))
             db_name = result.fetchone()[0]
             
             return {
