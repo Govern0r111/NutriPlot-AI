@@ -26,12 +26,14 @@ const ScanHistory = ({ fieldId, onScanClick }) => {
   const [filter, setFilter] = useState('all'); // 'all', 'healthy', 'nitrogen', 'potassium', etc.
   const [stats, setStats] = useState(null);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (fieldId) {
       fetchScans();
     }
   }, [fieldId]);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (scans.length > 0) {
       calculateStats();
@@ -135,13 +137,6 @@ const ScanHistory = ({ fieldId, onScanClick }) => {
         {badge.label}
       </span>
     );
-  };
-
-  const getStatusColor = (status) => {
-    if (status === 'completed') return 'text-green-600';
-    if (status === 'processing') return 'text-yellow-600';
-    if (status === 'failed') return 'text-red-600';
-    return 'text-gray-600';
   };
 
   const filteredScans = scans.filter(scan => {

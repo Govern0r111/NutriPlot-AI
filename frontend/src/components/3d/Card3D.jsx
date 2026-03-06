@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox, Text } from '@react-three/drei';
 
-export function Card3D({ position, icon, color = "#16a34a" }) {
+export function Card3D({ position, color = "#16a34a" }) {
   const meshRef = useRef();
   const [hovered, setHovered] = useState(false);
   
