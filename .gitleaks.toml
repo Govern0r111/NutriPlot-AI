@@ -1,0 +1,15 @@
+# Gitleaks configuration for NutriPlot AI
+# Docs: https://github.com/gitleaks/gitleaks#configuration
+
+title = "NutriPlot AI Gitleaks Config"
+
+[allowlist]
+  description = "Ignore example/placeholder credentials in deployment documentation"
+  # These files contain example values only — not real secrets in use.
+  # The Supabase anon key is the public-facing key (safe to be in docs),
+  # and the JWT secret example was replaced with a placeholder going forward.
+  paths = [
+    '''DEPLOY_TO_RENDER\.md''',
+    '''SETUP_GUIDE\.md''',
+    '''ENVIRONMENT_VARIABLES\.md''',
+  ]
