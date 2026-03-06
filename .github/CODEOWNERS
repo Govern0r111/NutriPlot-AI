@@ -1,0 +1,50 @@
+# ============================================================
+# NutriPlot AI — CODEOWNERS
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+#
+# These owners will be automatically requested for review when
+# someone opens a pull request that modifies the listed paths.
+# The last matching pattern takes precedence.
+# ============================================================
+
+# ── Global fallback ─────────────────────────────────────────
+*                           @abhis
+
+# ── Frontend ────────────────────────────────────────────────
+/frontend/                  @abhis
+/frontend/src/components/   @abhis
+/frontend/src/pages/        @abhis
+/frontend/src/hooks/        @abhis
+/frontend/vite.config.js    @abhis
+/frontend/tailwind.config.js @abhis
+
+# ── Backend API ─────────────────────────────────────────────
+/backend/                   @abhis
+/backend/main.py            @abhis
+/backend/config.py          @abhis
+/backend/routes/            @abhis
+/backend/services/          @abhis
+/backend/utils/             @abhis
+/backend/schemas/           @abhis
+/backend/models/            @abhis
+
+# ── ML Module ───────────────────────────────────────────────
+/ml/                        @abhis
+/ml/scripts/                @abhis
+/ml/models/                 @abhis
+/ml/notebooks/              @abhis
+
+# ── Database ────────────────────────────────────────────────
+/database/                  @abhis
+/backend/migrations/        @abhis
+/database/schemas/          @abhis
+/database/policies/         @abhis
+
+# ── CI/CD & Infrastructure ──────────────────────────────────
+/.github/                   @abhis
+/.github/workflows/         @abhis
+/docker-compose.local.yml   @abhis
+
+# ── Documentation ───────────────────────────────────────────
+/docs/                      @abhis
+README.md                   @abhis

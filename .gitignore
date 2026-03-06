@@ -82,6 +82,15 @@ desktop.ini
 .coverage
 htmlcov/
 
+# CI/CD — test result XMLs and coverage files (keep .gitkeep)
+backend/reports/*.xml
+ml/reports/*.xml
+backend/reports/*.json
+ml/reports/*.json
+
+# Vercel local config
+.vercel/
+
 # Supabase local
 .supabase/
 
