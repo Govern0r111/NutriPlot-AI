@@ -273,7 +273,7 @@ jobs:
             --junit-xml=reports/unit-results.xml
 
       - name: "Upload test results"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: "backend-unit-results-${{ github.sha }}"
@@ -336,7 +336,7 @@ jobs:
           " >> $GITHUB_STEP_SUMMARY
 
       - name: "Upload test results"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: "ml-unit-results-${{ github.sha }}"
@@ -394,7 +394,7 @@ jobs:
           done
 
       - name: "Upload dist artifact (used by deploy job)"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: "frontend-dist-${{ github.sha }}"
           path: frontend/dist/
@@ -480,7 +480,7 @@ jobs:
             --junit-xml=reports/db-results.xml
 
       - name: "Upload DB test results"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: "backend-db-results-${{ github.sha }}"
@@ -577,7 +577,7 @@ jobs:
           "
 
       - name: "Upload audit report"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: "npm-audit-${{ github.sha }}"
@@ -640,7 +640,7 @@ jobs:
           "
 
       - name: "Upload audit reports"
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         if: always()
         with:
           name: "pip-audit-${{ github.sha }}"
