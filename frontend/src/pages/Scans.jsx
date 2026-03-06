@@ -21,6 +21,7 @@ const Scans = () => {
   const [prescriptionFieldId, setPrescriptionFieldId] = useState(null);
   const [scanHistoryKey, setScanHistoryKey] = useState(0);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     fetchFields();
   }, []);

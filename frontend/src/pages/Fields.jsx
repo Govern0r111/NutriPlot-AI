@@ -32,6 +32,7 @@ const Fields = () => {
   const [cropType, setCropType] = useState('');
   const [notes, setNotes] = useState('');
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     fetchFields();
   }, []);
