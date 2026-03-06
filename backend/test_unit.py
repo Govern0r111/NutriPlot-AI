@@ -259,6 +259,7 @@ class TestFileValidation:
         assert "/" not in validate_filename("/etc/passwd")
         # Backslashes are invalid characters — function should raise or sanitize
         import pytest as _pytest
+
         try:
             result = validate_filename("..\\..\\windows\\system32")
             assert "\\" not in result

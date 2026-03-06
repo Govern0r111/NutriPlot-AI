@@ -199,7 +199,9 @@ def test_string_validation():
         passed += 1
 
     total += 1
-    if _check_exception("Crop type with numbers", lambda: validate_crop_type("Corn123")):
+    if _check_exception(
+        "Crop type with numbers", lambda: validate_crop_type("Corn123")
+    ):
         passed += 1
 
     total += 1
@@ -274,7 +276,9 @@ def test_file_validation():
 
     # Empty file
     total += 1
-    if _check_exception("Empty image file", lambda: validate_image_file(b"", "test.jpg")):
+    if _check_exception(
+        "Empty image file", lambda: validate_image_file(b"", "test.jpg")
+    ):
         passed += 1
 
     # Wrong extension
@@ -341,7 +345,9 @@ def test_numeric_validation():
         passed += 1
 
     total += 1
-    if _check_exception("Below range (-1 in 0-100)", lambda: validate_range(-1, 0, 100)):
+    if _check_exception(
+        "Below range (-1 in 0-100)", lambda: validate_range(-1, 0, 100)
+    ):
         passed += 1
 
     total += 1
