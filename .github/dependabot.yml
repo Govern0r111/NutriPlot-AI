@@ -1,0 +1,132 @@
+# ============================================================
+# Dependabot — Automated Dependency Updates
+# https://docs.github.com/en/code-security/dependabot
+#
+# Strategy:
+#   - npm (frontend)         — weekly on Monday
+#   - pip (backend)          — weekly on Monday
+#   - pip (ml)               — weekly on Monday
+#   - github-actions          — weekly on Monday
+# ============================================================
+
+version: 2
+
+updates:
+
+  # ── Frontend: npm ──────────────────────────────────────────
+  - package-ecosystem: "npm"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "abhis"
+    labels:
+      - "dependencies"
+      - "frontend"
+    commit-message:
+      prefix: "chore(frontend)"
+      include: "scope"
+    groups:
+      # Bundle all Radix UI updates in a single PR
+      radix-ui:
+        patterns:
+          - "@radix-ui/*"
+      # Bundle React ecosystem
+      react-ecosystem:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "react-router-dom"
+          - "@types/react"
+          - "@types/react-dom"
+      # Bundle dev tooling
+      dev-tooling:
+        patterns:
+          - "vite"
+          - "@vitejs/*"
+          - "eslint"
+          - "eslint-plugin-*"
+          - "@eslint/*"
+          - "tailwindcss"
+          - "postcss"
+          - "autoprefixer"
+    ignore:
+      # Don't auto-update Three.js (requires manual testing with 3D components)
+      - dependency-name: "three"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@react-three/*"
+        update-types: ["version-update:semver-major"]
+
+  # ── Backend: pip ───────────────────────────────────────────
+  - package-ecosystem: "pip"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "abhis"
+    labels:
+      - "dependencies"
+      - "backend"
+    commit-message:
+      prefix: "chore(backend)"
+      include: "scope"
+    ignore:
+      # TensorFlow major versions require extensive testing
+      - dependency-name: "tensorflow-cpu"
+        update-types: ["version-update:semver-major"]
+      # SQLAlchemy 3.x may have breaking changes
+      - dependency-name: "sqlalchemy"
+        update-types: ["version-update:semver-major"]
+      # Alembic major versions require migration script review
+      - dependency-name: "alembic"
+        update-types: ["version-update:semver-major"]
+
+  # ── ML: pip ────────────────────────────────────────────────
+  - package-ecosystem: "pip"
+    directory: "/ml"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "abhis"
+    labels:
+      - "dependencies"
+      - "ml"
+    commit-message:
+      prefix: "chore(ml)"
+      include: "scope"
+    ignore:
+      # TensorFlow major versions require GPU testing
+      - dependency-name: "tensorflow"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "numpy"
+        update-types: ["version-update:semver-major"]
+
+  # ── GitHub Actions ─────────────────────────────────────────
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "Asia/Kolkata"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "abhis"
+    labels:
+      - "dependencies"
+      - "ci/cd"
+    commit-message:
+      prefix: "chore(ci)"
+      include: "scope"

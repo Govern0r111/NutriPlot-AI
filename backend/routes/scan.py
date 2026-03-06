@@ -10,6 +10,7 @@ This module provides REST API endpoints for:
 """
 
 from typing import Optional
+import math
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File, Form, Query, Request
 from sqlalchemy.orm import Session
 from slowapi import Limiter
@@ -65,8 +66,9 @@ router = APIRouter(
 @limiter.limit("10/minute")  # Phase 13.2: Stricter limit for resource-intensive scan creation
 async def create_scan(
     request: Request,
-    field_id: str = Form(..., description="Field UUID"),
-    image: UploadFile = File(..., description="Leaf image (JPEG/PNG)"),
+    field_id: Optional[str] = Form(None, description="Field UUID (optional)"),
+    image: Optional[UploadFile] = File(None, description="Leaf image for ML analysis (JPEG/PNG)"),
+    field_image: Optional[UploadFile] = File(None, description="Field overview image (optional)"),
     latitude: Optional[float] = Form(None, description="GPS latitude"),
     longitude: Optional[float] = Form(None, description="GPS longitude"),
     notes: Optional[str] = Form(None, description="Optional notes"),
@@ -104,6 +106,36 @@ async def create_scan(
     - 413: Image too large (> 10MB)
     - 500: Upload or prediction failure
     """
+    # At least a leaf image is required for ML analysis
+    if not image or not image.filename:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A leaf image is required for scan analysis"
+        )
+
+    # Upload field overview image if provided (updates field record)
+    if field_image and field_image.filename and field_id:
+        from services.storage_service import StorageService
+        try:
+            fi_data = await field_image.read()
+            _, fi_url = await StorageService.upload_image(
+                file_data=fi_data,
+                filename=field_image.filename,
+                user_id=current_user.id,
+                bucket_name=settings.STORAGE_BUCKET_FIELDS
+            )
+            # Update field record with the image URL
+            from models import Field
+            from sqlalchemy import and_
+            target_field = db.query(Field).filter(
+                and_(Field.id == field_id, Field.user_id == current_user.id)
+            ).first()
+            if target_field:
+                target_field.field_image_url = fi_url
+                db.commit()
+        except Exception as fe:
+            logger.warning(f"Field image upload during scan creation failed: {str(fe)}")
+
     # Read image data
     image_data = await image.read()
     
@@ -124,7 +156,8 @@ async def create_scan(
         # Validate coordinates (Phase 12.2 - Coordinate Validation)
         validate_coordinates(latitude, longitude)
         location = LocationPoint(lat=latitude, lng=longitude)
-        
+    
+    try:
         # Create scan data object
         scan_data = ScanCreate(
             field_id=field_id,
@@ -233,7 +266,8 @@ async def list_scans(
         return ScanListResponse(
             total=total,
             page=pagination.page,
-            page_size=pagination.page_size,
+            per_page=pagination.page_size,
+            pages=math.ceil(total / pagination.page_size) if pagination.page_size else 0,
             scans=scan_items
         )
         

@@ -71,17 +71,19 @@ Examples:
 
 def check_env_file(env_mode):
     """Check if appropriate .env file exists and has required variables"""
+    # .env now lives in the project root (one level up from backend/)
+    root_dir = Path(__file__).parent.parent
     env_file = ".env.production" if env_mode == "production" else ".env"
-    env_path = Path(env_file)
+    env_path = root_dir / env_file
     
     if not env_path.exists():
-        print(f"❌ {env_file} file not found!")
+        print(f"❌ {env_file} file not found at {env_path}!")
         print(f"   Create it from .env.example")
         if env_mode == "production":
             print("   Use .env.production template for production settings")
         return False
     
-    with open(env_path) as f:
+    with open(env_path, encoding="utf-8") as f:
         content = f.read()
     
     # Check for required variables
