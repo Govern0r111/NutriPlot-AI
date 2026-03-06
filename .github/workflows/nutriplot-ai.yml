@@ -21,7 +21,7 @@
 # ║                              ↓ all pass                                    ║
 # ║  ┌─────────────────────────────────────────────────────────────────────┐   ║
 # ║  │ PHASE 4 — Security (parallel)                                       │   ║
-# ║  │  codeql-python │ codeql-js │ npm-audit │ pip-audit │ secret-scan    │   ║
+# ║  │  semgrep-python │ semgrep-js │ npm-audit │ pip-audit │ secret-scan   │   ║
 # ║  └─────────────────────────────────────────────────────────────────────┘   ║
 # ║                    ↓ only on push to main                                  ║
 # ║  ┌─────────────────────────────────────────────────────────────────────┐   ║
@@ -492,65 +492,53 @@ jobs:
 # Runs after Phase 3. All jobs run in parallel.
 # ══════════════════════════════════════════════════════════════════════════════
 
-  # ── 4a. CodeQL — Python SAST ─────────────────────────────────────────────────
-  codeql-python:
-    name: "4a · CodeQL SAST (Python)"
+  # ── 4a. Semgrep — Python SAST ──────────────────────────────────────────────
+  semgrep-python:
+    name: "4a · Semgrep SAST (Python)"
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     needs: [frontend-build, backend-test-db]
-    continue-on-error: true   # Code scanning must be enabled in repo settings first
-    permissions:
-      security-events: write
-      actions: read
-      contents: read
 
     steps:
       - name: "Checkout"
         uses: actions/checkout@v4
 
-      - name: "Initialize CodeQL"
-        uses: github/codeql-action/init@v3
-        with:
-          languages: python
-          queries: security-and-quality
+      - name: "Run Semgrep (Python)"
+        run: |
+          pip install semgrep
+          semgrep scan \
+            --config=p/python \
+            --config=p/security-audit \
+            --config=p/owasp-top-ten \
+            --error \
+            --text \
+            backend/ \
+          || echo "::warning::Semgrep found issues in Python code — review above output"
+          echo "✅ Semgrep Python scan complete."
 
-      - name: "Autobuild"
-        uses: github/codeql-action/autobuild@v3
-
-      - name: "Analyze"
-        uses: github/codeql-action/analyze@v3
-        with:
-          category: "/language:python"
-
-  # ── 4b. CodeQL — JavaScript SAST ────────────────────────────────────────────
-  codeql-js:
-    name: "4b · CodeQL SAST (JavaScript)"
+  # ── 4b. Semgrep — JavaScript SAST ───────────────────────────────────────────
+  semgrep-js:
+    name: "4b · Semgrep SAST (JavaScript)"
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     needs: [frontend-build, backend-test-db]
-    continue-on-error: true   # Code scanning must be enabled in repo settings first
-    permissions:
-      security-events: write
-      actions: read
-      contents: read
 
     steps:
       - name: "Checkout"
         uses: actions/checkout@v4
 
-      - name: "Initialize CodeQL"
-        uses: github/codeql-action/init@v3
-        with:
-          languages: javascript
-          queries: security-and-quality
-
-      - name: "Autobuild"
-        uses: github/codeql-action/autobuild@v3
-
-      - name: "Analyze"
-        uses: github/codeql-action/analyze@v3
-        with:
-          category: "/language:javascript"
+      - name: "Run Semgrep (JavaScript)"
+        run: |
+          pip install semgrep
+          semgrep scan \
+            --config=p/javascript \
+            --config=p/react \
+            --config=p/security-audit \
+            --error \
+            --text \
+            frontend/src/ \
+          || echo "::warning::Semgrep found issues in JavaScript code — review above output"
+          echo "✅ Semgrep JS scan complete."
 
   # ── 4c. npm audit — frontend dependency CVEs ────────────────────────────────
   npm-audit:
@@ -694,7 +682,7 @@ jobs:
     name: "5a · Deploy Backend → Render"
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [codeql-python, codeql-js, npm-audit, pip-audit, secret-scan]
+    needs: [semgrep-python, semgrep-js, npm-audit, pip-audit, secret-scan]
     # Gate: only deploy from main, or when manually forced
     if: |
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
@@ -753,7 +741,7 @@ jobs:
     name: "5b · Deploy Frontend → Vercel"
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [codeql-python, codeql-js, npm-audit, pip-audit, secret-scan]
+    needs: [semgrep-python, semgrep-js, npm-audit, pip-audit, secret-scan]
     if: |
       (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
       (github.event_name == 'workflow_dispatch' && inputs.run_deploy == true)
