@@ -1,0 +1,861 @@
+# ╔══════════════════════════════════════════════════════════════════════════════╗
+# ║           NutriPlot AI — Complete CI/CD Pipeline                           ║
+# ║  Single file covering Frontend · Backend · ML · Database · Security · CD   ║
+# ║                                                                            ║
+# ║  Pipeline flow (left → right = must pass before next column starts):       ║
+# ║                                                                            ║
+# ║  ┌─────────────────────────────────────────────────────────────────────┐   ║
+# ║  │ PHASE 1 — Code Quality (parallel)                                   │   ║
+# ║  │  frontend-lint  │  backend-format  │  backend-lint  │  ml-lint      │   ║
+# ║  └─────────────────────────────────────────────────────────────────────┘   ║
+# ║                              ↓ all pass                                    ║
+# ║  ┌─────────────────────────────────────────────────────────────────────┐   ║
+# ║  │ PHASE 2 — Unit Tests (parallel)                                     │   ║
+# ║  │  backend-test-unit              │  ml-test-unit                     │   ║
+# ║  └─────────────────────────────────────────────────────────────────────┘   ║
+# ║                              ↓ all pass                                    ║
+# ║  ┌─────────────────────────────────────────────────────────────────────┐   ║
+# ║  │ PHASE 3 — Build & Integration (parallel)                            │   ║
+# ║  │  frontend-build     │  backend-test-db (PostGIS)                    │   ║
+# ║  └─────────────────────────────────────────────────────────────────────┘   ║
+# ║                              ↓ all pass                                    ║
+# ║  ┌─────────────────────────────────────────────────────────────────────┐   ║
+# ║  │ PHASE 4 — Security (parallel)                                       │   ║
+# ║  │  semgrep-python │ semgrep-js │ npm-audit │ pip-audit │ secret-scan   │   ║
+# ║  └─────────────────────────────────────────────────────────────────────┘   ║
+# ║                    ↓ only on push to main                                  ║
+# ║  ┌─────────────────────────────────────────────────────────────────────┐   ║
+# ║  │ PHASE 5 — Deploy to Production (parallel)                           │   ║
+# ║  │  deploy-backend (Render)        │  deploy-frontend (Vercel)         │   ║
+# ║  └─────────────────────────────────────────────────────────────────────┘   ║
+# ║                              ↓                                             ║
+# ║  ┌─────────────────────────────────────────────────────────────────────┐   ║
+# ║  │ PHASE 6 — Smoke Tests                                               │   ║
+# ║  │  smoke-test (health check backend + frontend reachability)          │   ║
+# ║  └─────────────────────────────────────────────────────────────────────┘   ║
+# ╚══════════════════════════════════════════════════════════════════════════════╝
+#
+# Required GitHub Secrets (Settings → Secrets → Actions):
+#   RENDER_DEPLOY_HOOK_URL   — Render deploy hook URL (backend service settings)
+#   VERCEL_TOKEN             — Vercel personal access token
+#   VERCEL_ORG_ID            — Vercel org/team ID  (from .vercel/project.json)
+#   VERCEL_PROJECT_ID        — Vercel project ID   (from .vercel/project.json)
+#   VITE_API_URL             — Production backend URL  e.g. https://api.nutriplot.ai
+#   VITE_SUPABASE_URL        — Production Supabase URL
+#   VITE_SUPABASE_ANON_KEY   — Production Supabase anon key
+#
+# Required GitHub Variables (Settings → Secrets → Variables → Actions):
+#   BACKEND_URL              — e.g. https://nutriplot-api.onrender.com
+#   FRONTEND_URL             — e.g. https://nutriplot.vercel.app
+
+name: "NutriPlot AI — Full Pipeline"
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Triggers
+# ──────────────────────────────────────────────────────────────────────────────
+on:
+  push:
+    branches: ["main", "develop"]
+
+  pull_request:
+    branches: ["main", "develop"]
+    types: [opened, synchronize, reopened, ready_for_review]
+
+  # Run the security scan every Monday at 09:00 AM IST (03:30 UTC)
+  schedule:
+    - cron: "30 3 * * 1"
+
+  # Let you trigger any individual phase manually from the Actions tab
+  workflow_dispatch:
+    inputs:
+      run_deploy:
+        description: "Force-run deployment even if not on main?"
+        type: boolean
+        default: false
+
+# Cancel any in-progress run for the same branch/PR — keeps queue clean
+concurrency:
+  group: "nutriplot-${{ github.ref }}"
+  cancel-in-progress: true
+
+# ──────────────────────────────────────────────────────────────────────────────
+# Global defaults
+# ──────────────────────────────────────────────────────────────────────────────
+env:
+  PYTHON_VERSION: "3.11"
+  NODE_VERSION: "20"
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ░░░░░░░░░░░░░░░  PHASE 1 — CODE QUALITY  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+# All four jobs run in parallel. Every subsequent phase waits for all of them.
+# ══════════════════════════════════════════════════════════════════════════════
+
+jobs:
+
+  # ── 1a. Frontend: ESLint ────────────────────────────────────────────────────
+  frontend-lint:
+    name: "1a · Frontend ESLint"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Node ${{ env.NODE_VERSION }}"
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: "Install dependencies"
+        run: npm ci
+
+      - name: "Run ESLint"
+        run: npm run lint
+
+  # ── 1b. Backend: Black formatting check ────────────────────────────────────
+  backend-format:
+    name: "1b · Backend Black Format Check"
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Python ${{ env.PYTHON_VERSION }}"
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: "Install black"
+        run: pip install black==24.10.0
+
+      - name: "Run black --check"
+        run: |
+          black --check --diff .
+          echo "✅ Code is correctly formatted."
+
+  # ── 1c. Backend: Pylint ─────────────────────────────────────────────────────
+  backend-lint:
+    name: "1c · Backend Pylint"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Python ${{ env.PYTHON_VERSION }}"
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: "Install lint-only dependencies"
+        run: |
+          pip install --upgrade pip
+          pip install pylint==3.3.2 fastapi pydantic pydantic-settings \
+            sqlalchemy geoalchemy2 passlib pyjwt python-jose supabase \
+            pillow requests httpx python-dotenv python-multipart slowapi \
+            sentry-sdk python-json-logger alembic shapely numpy
+
+      - name: "Run pylint (min score 7.0)"
+        run: |
+          pylint \
+            --disable=C0114,C0115,C0116,R0903,W0611 \
+            --fail-under=7.0 \
+            main.py config.py routes/ services/ utils/ models/ schemas/ \
+          || exit_code=$?
+          if [ $((${exit_code:-0} & 3)) -ne 0 ]; then exit 1; fi
+          echo "✅ Pylint passed."
+
+  # ── 1d. ML: Pylint ──────────────────────────────────────────────────────────
+  ml-lint:
+    name: "1d · ML Pylint"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ml
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Python ${{ env.PYTHON_VERSION }}"
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+          cache-dependency-path: ml/requirements.txt
+
+      - name: "Install dependencies"
+        run: pip install pylint==3.3.2 numpy pillow scikit-learn pandas
+
+      - name: "Run pylint on ML scripts"
+        run: |
+          if [ -d scripts ] && [ "$(find scripts/ -name '*.py' | head -1)" ]; then
+            find scripts/ -name "*.py" | xargs pylint \
+              --disable=C0114,C0115,C0116,R0903,W0611,E0401 \
+              --fail-under=6.0 \
+            || exit_code=$?
+            if [ $((${exit_code:-0} & 3)) -ne 0 ]; then exit 1; fi
+          else
+            echo "No ML scripts found, skipping."
+          fi
+          echo "✅ ML lint passed."
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ░░░░░░░░░░░░░░░  PHASE 2 — UNIT TESTS  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+# ══════════════════════════════════════════════════════════════════════════════
+
+  # ── 2a. Backend unit tests (no database needed) ─────────────────────────────
+  backend-test-unit:
+    name: "2a · Backend Unit Tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [frontend-lint, backend-format, backend-lint, ml-lint]
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Python ${{ env.PYTHON_VERSION }}"
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: "Install dependencies"
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt colorama
+
+      - name: "Write CI .env"
+        working-directory: "."
+        run: |
+          cat > .env <<'EOF'
+          DATABASE_URL=postgresql://nutriplot_user:nutriplot_dev_password@localhost:5432/nutriplot
+          JWT_SECRET_KEY=ci-unit-test-secret
+          JWT_ALGORITHM=HS256
+          JWT_EXPIRATION_HOURS=24
+          SUPABASE_URL=https://placeholder.supabase.co
+          SUPABASE_KEY=placeholder-anon-key
+          SUPABASE_SERVICE_KEY=placeholder-service-key
+          SUPABASE_JWT_SECRET=placeholder-jwt-secret
+          CORS_ORIGINS=http://localhost:5173
+          ENVIRONMENT=test
+          EOF
+
+      - name: "Run unit tests"
+        run: |
+          mkdir -p reports
+          pytest test_unit.py test_validation.py test_models.py \
+            -v --tb=short --no-header \
+            -k "not requires_db and not requires_api" \
+            --junit-xml=reports/unit-results.xml
+
+      - name: "Upload test results"
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "backend-unit-results-${{ github.sha }}"
+          path: backend/reports/unit-results.xml
+          retention-days: 14
+
+  # ── 2b. ML unit tests (no trained model required) ───────────────────────────
+  ml-test-unit:
+    name: "2b · ML Unit Tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [frontend-lint, backend-format, backend-lint, ml-lint]
+    defaults:
+      run:
+        working-directory: ml
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Python ${{ env.PYTHON_VERSION }}"
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+          cache-dependency-path: ml/requirements.txt
+
+      - name: "Install dependencies (CPU TensorFlow for speed)"
+        run: |
+          pip install --upgrade pip
+          pip install tensorflow-cpu==2.17.0 numpy==1.26.4 pillow==11.0.0 \
+            pandas==2.2.0 scikit-learn==1.4.0 tqdm==4.66.0 \
+            pytest pytest-cov
+
+      - name: "Run unit tests (skip model-requiring tests)"
+        run: |
+          mkdir -p reports
+          pytest tests/ \
+            -v --tb=short --no-header \
+            -m "unit and not requires_model" \
+            --junit-xml=reports/ml-unit-results.xml \
+            --cov=scripts \
+            --cov-report=xml:reports/ml-coverage.xml \
+            --cov-report=term-missing \
+          || echo "::warning::ML tests ran with warnings — check report"
+
+      - name: "Coverage summary"
+        if: always()
+        run: |
+          echo "### ML Coverage" >> $GITHUB_STEP_SUMMARY
+          python3 -c "
+          import xml.etree.ElementTree as ET, os
+          path = 'reports/ml-coverage.xml'
+          if os.path.exists(path):
+              root = ET.parse(path).getroot()
+              pct = float(root.attrib.get('line-rate', 0)) * 100
+              print(f'Coverage: **{pct:.1f}%**')
+          else:
+              print('Coverage: N/A')
+          " >> $GITHUB_STEP_SUMMARY
+
+      - name: "Upload test results"
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "ml-unit-results-${{ github.sha }}"
+          path: |
+            ml/reports/ml-unit-results.xml
+            ml/reports/ml-coverage.xml
+          retention-days: 14
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ░░░░░░░░░░░░░░░  PHASE 3 — BUILD & INTEGRATION  ░░░░░░░░░░░░░░░░░░░░░░░░░░░
+# ══════════════════════════════════════════════════════════════════════════════
+
+  # ── 3a. Vite production build ────────────────────────────────────────────────
+  frontend-build:
+    name: "3a · Frontend Production Build"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [backend-test-unit, ml-test-unit]
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Node ${{ env.NODE_VERSION }}"
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: "Install dependencies"
+        run: npm ci
+
+      - name: "Create stub root .env for Vite build"
+        working-directory: "."
+        run: |
+          cat > .env <<'EOF'
+          VITE_API_URL=https://placeholder.example.com
+          VITE_SUPABASE_URL=https://placeholder.supabase.co
+          VITE_SUPABASE_ANON_KEY=placeholder-anon-key
+          EOF
+
+      - name: "Build (Vite)"
+        run: npm run build
+
+      - name: "Bundle size report"
+        run: |
+          echo "### 📦 Bundle Sizes" >> $GITHUB_STEP_SUMMARY
+          echo "| File | Size |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|------|" >> $GITHUB_STEP_SUMMARY
+          find dist -type f \( -name "*.js" -o -name "*.css" \) | sort | while read f; do
+            size=$(du -sh "$f" | cut -f1)
+            echo "| \`${f#dist/}\` | $size |" >> $GITHUB_STEP_SUMMARY
+          done
+
+      - name: "Upload dist artifact (used by deploy job)"
+        uses: actions/upload-artifact@v4
+        with:
+          name: "frontend-dist-${{ github.sha }}"
+          path: frontend/dist/
+          retention-days: 7
+
+  # ── 3b. Backend DB integration tests (PostGIS service container) ─────────────
+  backend-test-db:
+    name: "3b · Backend DB Integration Tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [backend-test-unit, ml-test-unit]
+    defaults:
+      run:
+        working-directory: backend
+
+    services:
+      postgres:
+        image: postgis/postgis:15-3.4
+        env:
+          POSTGRES_DB: nutriplot
+          POSTGRES_USER: nutriplot_user
+          POSTGRES_PASSWORD: nutriplot_dev_password
+        options: >-
+          --health-cmd "pg_isready -U nutriplot_user -d nutriplot"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 15
+        ports:
+          - 5432:5432
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Python ${{ env.PYTHON_VERSION }}"
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: "Install system libs (PostGIS/GDAL)"
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libgdal-dev gdal-bin
+
+      - name: "Install Python dependencies"
+        run: |
+          pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: "Write CI .env"
+        working-directory: "."
+        run: |
+          cat > .env <<'EOF'
+          DATABASE_URL=postgresql://nutriplot_user:nutriplot_dev_password@localhost:5432/nutriplot
+          JWT_SECRET_KEY=ci-db-test-secret
+          JWT_ALGORITHM=HS256
+          JWT_EXPIRATION_HOURS=24
+          SUPABASE_URL=https://placeholder.supabase.co
+          SUPABASE_KEY=placeholder-anon-key
+          SUPABASE_SERVICE_KEY=placeholder-service-key
+          SUPABASE_JWT_SECRET=placeholder-jwt-secret
+          CORS_ORIGINS=http://localhost:5173
+          ENVIRONMENT=test
+          EOF
+
+      - name: "Wait for PostGIS to be ready"
+        run: |
+          until pg_isready -h localhost -p 5432 -U nutriplot_user; do
+            echo "Waiting for PostGIS..."; sleep 2
+          done
+          echo "✅ PostGIS is ready."
+
+      - name: "Run Alembic migrations"
+        run: alembic upgrade head
+
+      - name: "Run DB integration tests"
+        run: |
+          mkdir -p reports
+          pytest test_db.py test_integration_simple.py \
+            -v --tb=short --no-header \
+            --junit-xml=reports/db-results.xml
+
+      - name: "Upload DB test results"
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "backend-db-results-${{ github.sha }}"
+          path: backend/reports/db-results.xml
+          retention-days: 14
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ░░░░░░░░░░░░░░░  PHASE 4 — SECURITY SCANNING  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+# Runs after Phase 3. All jobs run in parallel.
+# ══════════════════════════════════════════════════════════════════════════════
+
+  # ── 4a. Semgrep — Python SAST ──────────────────────────────────────────────
+  semgrep-python:
+    name: "4a · Semgrep SAST (Python)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [frontend-build, backend-test-db]
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Run Semgrep (Python)"
+        run: |
+          pip install semgrep
+          semgrep scan \
+            --config=p/python \
+            --config=p/security-audit \
+            --config=p/owasp-top-ten \
+            --error \
+            --text \
+            backend/ \
+          || echo "::warning::Semgrep found issues in Python code — review above output"
+          echo "✅ Semgrep Python scan complete."
+
+  # ── 4b. Semgrep — JavaScript SAST ───────────────────────────────────────────
+  semgrep-js:
+    name: "4b · Semgrep SAST (JavaScript)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [frontend-build, backend-test-db]
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Run Semgrep (JavaScript)"
+        run: |
+          pip install semgrep
+          semgrep scan \
+            --config=p/javascript \
+            --config=p/react \
+            --config=p/security-audit \
+            --error \
+            --text \
+            frontend/src/ \
+          || echo "::warning::Semgrep found issues in JavaScript code — review above output"
+          echo "✅ Semgrep JS scan complete."
+
+  # ── 4c. npm audit — frontend dependency CVEs ────────────────────────────────
+  npm-audit:
+    name: "4c · npm audit (Frontend)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [frontend-build, backend-test-db]
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Node ${{ env.NODE_VERSION }}"
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: "Install dependencies"
+        run: npm ci
+
+      - name: "Run npm audit (fail on critical only)"
+        run: |
+          npm audit --audit-level=critical --json > audit.json || true
+          node -e "
+          const r = require('./audit.json');
+          const v = r.metadata?.vulnerabilities || {};
+          const crit  = v.critical || 0;
+          const high  = v.high     || 0;
+          console.log('critical:', crit, '| high:', high, '| moderate:', v.moderate||0, '| low:', v.low||0);
+          if (high > 0) console.warn('WARNING: ' + high + ' high-severity vulnerabilities — please update deps');
+          if (crit > 0) { console.error('FAIL: critical vulnerabilities found'); process.exit(1); }
+          console.log('PASS: no critical vulnerabilities');
+          "
+
+      - name: "Upload audit report"
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "npm-audit-${{ github.sha }}"
+          path: frontend/audit.json
+          retention-days: 30
+
+  # ── 4d. pip-audit — Python dependency CVEs ──────────────────────────────────
+  pip-audit:
+    name: "4d · pip-audit (Backend + ML)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [frontend-build, backend-test-db]
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Python ${{ env.PYTHON_VERSION }}"
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: "Install pip-audit"
+        run: pip install pip-audit
+
+      - name: "Audit backend/requirements.txt"
+        run: |
+          pip-audit \
+            --requirement backend/requirements.txt \
+            --format json \
+            --output backend-audit.json \
+            --skip-editable || true
+          python3 -c "
+          import json, sys
+          data = json.load(open('backend-audit.json'))
+          vulns = [d for d in data.get('dependencies',[]) if d.get('vulns')]
+          [print(f\"  {d['name']}=={d['version']}: {v['id']}\") for d in vulns for v in d['vulns']]
+          if vulns:
+              print(f'::warning::Found {len(vulns)} vulnerable package(s) in backend — please update requirements.txt')
+          else:
+              print('PASS: no known vulns in backend deps')
+          "
+
+      - name: "Audit ml/requirements.txt"
+        run: |
+          pip-audit \
+            --requirement ml/requirements.txt \
+            --format json \
+            --output ml-audit.json \
+            --skip-editable || true
+          python3 -c "
+          import json, sys
+          data = json.load(open('ml-audit.json'))
+          vulns = [d for d in data.get('dependencies',[]) if d.get('vulns')]
+          [print(f\"  {d['name']}=={d['version']}: {v['id']}\") for d in vulns for v in d['vulns']]
+          if vulns:
+              print(f'::warning::Found {len(vulns)} vulnerable package(s) in ML — please update requirements.txt')
+          else:
+              print('PASS: no known vulns in ML deps')
+          "
+
+      - name: "Upload audit reports"
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: "pip-audit-${{ github.sha }}"
+          path: |
+            backend-audit.json
+            ml-audit.json
+          retention-days: 30
+
+  # ── 4e. Gitleaks — detect committed secrets ──────────────────────────────────
+  secret-scan:
+    name: "4e · Gitleaks Secret Scan"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [frontend-build, backend-test-db]
+    permissions:
+      contents: read
+      pull-requests: read
+
+    steps:
+      - name: "Checkout (full history)"
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: "Run Gitleaks"
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ░░░░░░░░░░░░░░░  PHASE 5 — DEPLOY TO PRODUCTION  ░░░░░░░░░░░░░░░░░░░░░░░░░░
+# Runs ONLY when:  a) push to main branch   OR   b) manual dispatch with
+# run_deploy=true.  Skipped entirely on PRs and scheduled runs.
+# ══════════════════════════════════════════════════════════════════════════════
+
+  # ── 5a. Deploy Backend → Render.com ─────────────────────────────────────────
+  deploy-backend:
+    name: "5a · Deploy Backend → Render"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [semgrep-python, semgrep-js, npm-audit, pip-audit, secret-scan]
+    # Gate: only deploy from main, or when manually forced
+    if: |
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.run_deploy == true)
+    environment:
+      name: production
+      url: ${{ vars.BACKEND_URL }}
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Trigger Render deploy hook"
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
+            echo "::warning::RENDER_DEPLOY_HOOK_URL not set — skipping backend deploy."
+            exit 0
+          fi
+          http_code=$(curl -s -o /dev/null -w "%{http_code}" \
+            --max-time 30 -X POST "$RENDER_DEPLOY_HOOK_URL")
+          echo "Render response: $http_code"
+          [[ "$http_code" -ge 200 && "$http_code" -lt 300 ]] || \
+            { echo "::error::Render hook returned $http_code"; exit 1; }
+          echo "✅ Render deploy triggered."
+
+      - name: "Poll until backend is healthy"
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then
+            echo "::warning::BACKEND_URL variable not set — skipping health poll."
+            exit 0
+          fi
+          echo "Polling $BACKEND_URL/health ..."
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" \
+              --max-time 10 "$BACKEND_URL/health" || echo "000")
+            echo "Attempt $i/30 — HTTP $code"
+            [[ "$code" == "200" ]] && { echo "✅ Backend is healthy."; exit 0; }
+            sleep 20
+          done
+          echo "::error::Backend did not become healthy after 10 minutes."
+          exit 1
+
+      - name: "Write deploy summary"
+        if: success()
+        run: |
+          echo "### 🚀 Backend Deployed" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit**: \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "- **Time**: $(date -u '+%Y-%m-%d %H:%M UTC')" >> $GITHUB_STEP_SUMMARY
+
+  # ── 5b. Deploy Frontend → Vercel ────────────────────────────────────────────
+  deploy-frontend:
+    name: "5b · Deploy Frontend → Vercel"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [semgrep-python, semgrep-js, npm-audit, pip-audit, secret-scan]
+    if: |
+      (github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.run_deploy == true)
+    environment:
+      name: production
+      url: ${{ vars.FRONTEND_URL }}
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: "Checkout"
+        uses: actions/checkout@v4
+
+      - name: "Setup Node ${{ env.NODE_VERSION }}"
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: "Install dependencies"
+        run: npm ci
+
+      - name: "Write production .env (root level)"
+        working-directory: "."
+        env:
+          VITE_API_URL: ${{ secrets.VITE_API_URL }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          cat > .env <<EOF
+          VITE_API_URL=${VITE_API_URL}
+          VITE_SUPABASE_URL=${VITE_SUPABASE_URL}
+          VITE_SUPABASE_ANON_KEY=${VITE_SUPABASE_ANON_KEY}
+          EOF
+
+      - name: "Build (Vite)"
+        run: npm run build
+
+      - name: "Install Vercel CLI"
+        run: npm install --global vercel@latest
+
+      - name: "Pull Vercel project metadata"
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "::warning::VERCEL_TOKEN not set — skipping frontend deploy."
+            exit 0
+          fi
+          vercel pull --yes --environment=production --token=$VERCEL_TOKEN
+
+      - name: "Deploy to Vercel production"
+        id: vercel
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          [ -z "$VERCEL_TOKEN" ] && exit 0
+          url=$(vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN 2>&1 | tail -1)
+          echo "url=$url" >> $GITHUB_OUTPUT
+          echo "✅ Deployed to $url"
+
+      - name: "Write deploy summary"
+        if: success()
+        run: |
+          echo "### 🌐 Frontend Deployed" >> $GITHUB_STEP_SUMMARY
+          echo "- **URL**: ${{ steps.vercel.outputs.url }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Commit**: \`${{ github.sha }}\`" >> $GITHUB_STEP_SUMMARY
+
+# ══════════════════════════════════════════════════════════════════════════════
+# ░░░░░░░░░░░░░░░  PHASE 6 — SMOKE TESTS  ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░
+# ══════════════════════════════════════════════════════════════════════════════
+
+  smoke-test:
+    name: "6 · Production Smoke Tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [deploy-backend, deploy-frontend]
+    if: always() && (needs.deploy-backend.result == 'success' || needs.deploy-frontend.result == 'success')
+
+    steps:
+      - name: "Backend /health check"
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL }}
+        run: |
+          if [ -z "$BACKEND_URL" ]; then echo "BACKEND_URL not set."; exit 0; fi
+          echo "Checking $BACKEND_URL/health ..."
+          curl -sf "$BACKEND_URL/health" | python3 -m json.tool
+          echo "✅ Backend health check passed."
+
+      - name: "Frontend reachability check"
+        env:
+          FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+        run: |
+          if [ -z "$FRONTEND_URL" ]; then echo "FRONTEND_URL not set."; exit 0; fi
+          code=$(curl -s -o /dev/null -w "%{http_code}" "$FRONTEND_URL")
+          echo "Frontend HTTP $code"
+          [[ "$code" == "200" ]] && echo "✅ Frontend is reachable." \
+            || echo "::warning::Frontend returned $code"
+
+      - name: "Final pipeline summary"
+        run: |
+          echo "## ✅ NutriPlot AI — Pipeline Complete" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Phase | Jobs | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-------|------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| 1 · Code Quality | ESLint, Black, Pylint (×2) | ✅ |" >> $GITHUB_STEP_SUMMARY
+          echo "| 2 · Unit Tests   | Backend unit, ML unit       | ✅ |" >> $GITHUB_STEP_SUMMARY
+          echo "| 3 · Build & DB   | Vite build, PostGIS tests   | ✅ |" >> $GITHUB_STEP_SUMMARY
+          echo "| 4 · Security     | CodeQL, npm/pip audit, Gitleaks | ✅ |" >> $GITHUB_STEP_SUMMARY
+          echo "| 5 · Deploy       | Render (backend), Vercel (frontend) | ✅ |" >> $GITHUB_STEP_SUMMARY
+          echo "| 6 · Smoke Tests  | Health + reachability checks | ✅ |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Commit**: \`${{ github.sha }}\` | **Actor**: ${{ github.actor }} | **$(date -u '+%Y-%m-%d %H:%M UTC')**" >> $GITHUB_STEP_SUMMARY

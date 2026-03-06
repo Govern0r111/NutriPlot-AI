@@ -11,7 +11,7 @@ import { Spinner } from '../components/ui/Spinner';
 import { Camera } from 'lucide-react';
 
 const Scans = () => {
-  const { toast } = useToast();
+  const { toast: _toast } = useToast();
 
   const [fields, setFields] = useState([]);
   const [selectedField, setSelectedField] = useState(null);
@@ -21,6 +21,7 @@ const Scans = () => {
   const [prescriptionFieldId, setPrescriptionFieldId] = useState(null);
   const [scanHistoryKey, setScanHistoryKey] = useState(0);
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     fetchFields();
   }, []);

@@ -21,7 +21,6 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
-package-lock.json
 yarn.lock
 dist/
 build/
@@ -81,6 +80,15 @@ desktop.ini
 .pytest_cache/
 .coverage
 htmlcov/
+
+# CI/CD — test result XMLs and coverage files (keep .gitkeep)
+backend/reports/*.xml
+ml/reports/*.xml
+backend/reports/*.json
+ml/reports/*.json
+
+# Vercel local config
+.vercel/
 
 # Supabase local
 .supabase/

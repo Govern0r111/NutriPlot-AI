@@ -27,6 +27,7 @@ const PrescriptionPanel = ({ fieldId, onClose, isOpen, className, onScanNow }) =
       setError(null);
       fetchPrescriptionData();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, fieldId]);
 
   const fetchPrescriptionData = async () => {

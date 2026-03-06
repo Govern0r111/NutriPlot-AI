@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { useToast } from '../context/ToastContext';
 import { getFields } from '../services/fieldService';
 import { getScans } from '../services/scanService';
 import Sidebar from '../components/layout/Sidebar';
@@ -11,7 +10,6 @@ import { MapPin, Camera, ChevronRight, Leaf, TrendingUp, Upload } from 'lucide-r
 
 const Dashboard = () => {
   const { user } = useAuth();
-  const { toast } = useToast();
   const navigate = useNavigate();
 
   const [fields, setFields] = useState([]);

@@ -120,13 +120,13 @@ In the **Advanced** section, click **"Add Environment Variable"** and add ALL of
 DATABASE_URL = postgresql://postgres:YOUR_PASSWORD@db.oluudlrdyevturvbrhvq.supabase.co:5432/postgres
 
 # JWT
-JWT_SECRET_KEY = 9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4e3d2c1b0a9f8e
+JWT_SECRET_KEY = your-super-secret-jwt-key-change-this-to-a-random-64-char-string
 JWT_ALGORITHM = HS256
 JWT_EXPIRATION_HOURS = 24
 
 # Supabase
-SUPABASE_URL = https://oluudlrdyevturvbrhvq.supabase.co
-SUPABASE_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9sdXVkbHJkeWV2dHVydmJyaHZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA3MjkxMjAsImV4cCI6MjA4NjMwNTEyMH0.grmyjqOTpxN2s6ZI0_I4xj1Z6an60nCbjiHDyq92Obo
+SUPABASE_URL = https://your-project-ref.supabase.co
+SUPABASE_KEY = your-supabase-anon-key-from-project-settings
 SUPABASE_SERVICE_KEY = your-service-role-key-here
 
 # CORS (IMPORTANT: Add your Render URL after deployment)

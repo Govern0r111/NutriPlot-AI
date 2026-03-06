@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useToast } from '../context/ToastContext';
 import { getFields, createField, deleteField } from '../services/fieldService';
 import FieldImageUpload from '../components/fields/FieldImageUpload';
@@ -32,6 +32,7 @@ const Fields = () => {
   const [cropType, setCropType] = useState('');
   const [notes, setNotes] = useState('');
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     fetchFields();
   }, []);
