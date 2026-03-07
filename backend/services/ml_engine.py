@@ -87,6 +87,95 @@ DEFICIENCY_CLASSES = [
     "Potassium Deficiency",  # Index 2
 ]
 
+# ---------------------------------------------------------------------------
+# Fertilizer recommendation lookup
+# Each entry: fertilizer, dose, application_method, timing, urgency, notes
+# ---------------------------------------------------------------------------
+FERTILIZER_RECOMMENDATIONS: dict = {
+    "Healthy": {
+        "fertilizer": "None required",
+        "dose": "—",
+        "application_method": "No immediate action needed",
+        "timing": "Continue regular monitoring every 2–4 weeks",
+        "urgency": "none",
+        "notes": "Plant appears healthy. Maintain current nutrient programme.",
+    },
+    "Nitrogen Deficiency": {
+        "fertilizer": "Urea (46-0-0)  or  Ammonium Nitrate (34-0-0)",
+        "dose": "40–60 kg N/ha  (approx. 87–130 kg Urea/ha)",
+        "application_method": (
+            "Broadcast and lightly incorporate, or apply via fertigation / foliar spray "
+            "(2% urea solution) for fast uptake"
+        ),
+        "timing": (
+            "Apply as soon as deficiency is confirmed. "
+            "Split into 2 applications 2–3 weeks apart for severe cases."
+        ),
+        "urgency": "high",
+        "notes": (
+            "Nitrogen is highly mobile — symptoms appear first on older (lower) leaves as yellowing. "
+            "Avoid over-application; excess N promotes vegetative growth at expense of yield."
+        ),
+    },
+    "Potassium Deficiency": {
+        "fertilizer": "Muriate of Potash / MOP (0-0-60)  or  Sulphate of Potash / SOP (0-0-50)",
+        "dose": "60–90 kg K₂O/ha  (approx. 100–150 kg MOP/ha)",
+        "application_method": (
+            "Broadcast and incorporate before irrigation, or band-apply near root zone. "
+            "Avoid contact with seed."
+        ),
+        "timing": (
+            "Apply at early growth stages for best uptake. "
+            "For standing crops, top-dress and irrigate immediately."
+        ),
+        "urgency": "medium",
+        "notes": (
+            "Potassium deficiency appears as brown/scorched leaf margins on older leaves. "
+            "Use SOP (sulphate form) for chloride-sensitive crops (e.g. tobacco, potato, tomato)."
+        ),
+    },
+    "Phosphorus Deficiency": {
+        "fertilizer": "Single Super Phosphate / SSP (0-16-0)  or  DAP (18-46-0)",
+        "dose": "40–60 kg P₂O₅/ha  (approx. 250–375 kg SSP/ha  or  87–130 kg DAP/ha)",
+        "application_method": (
+            "Band apply at sowing/planting for best efficiency. "
+            "Broadcast and incorporate in established fields."
+        ),
+        "timing": (
+            "Apply before or at planting for maximum benefit. "
+            "Foliar application (0.5% DAP solution) provides temporary relief in standing crops."
+        ),
+        "urgency": "medium",
+        "notes": (
+            "Phosphorus deficiency causes purple/reddish discolouration on leaves and stunted roots. "
+            "Soil pH between 6.0–7.0 optimises P availability."
+        ),
+    },
+}
+
+# Fallback for any class not in the table
+_DEFAULT_RECOMMENDATION = {
+    "fertilizer": "Consult agronomist",
+    "dose": "—",
+    "application_method": "Seek professional soil test and advice",
+    "timing": "As soon as possible",
+    "urgency": "medium",
+    "notes": "Deficiency type not yet in recommendation database. Please consult a local agronomist.",
+}
+
+
+def get_recommendation(deficiency: str) -> dict:
+    """
+    Return actionable fertilizer recommendation for a detected deficiency.
+
+    Args:
+        deficiency: Deficiency class name (e.g. 'Nitrogen Deficiency')
+
+    Returns:
+        Dict with fertilizer, dose, application_method, timing, urgency, notes
+    """
+    return FERTILIZER_RECOMMENDATIONS.get(deficiency, _DEFAULT_RECOMMENDATION)
+
 
 class MLEngine:
     """Machine Learning Engine for nutrient deficiency detection"""
@@ -493,6 +582,7 @@ class MLEngine:
                 "inference_time_ms": int(inference_time * 1000),
                 "model_version": self.model_version,  # Phase 16.2
                 "prediction_id": prediction_id,  # Phase 16.2
+                "recommendation": get_recommendation(top_class),
             }
 
             # Phase 16.2: Comprehensive logging
