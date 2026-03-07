@@ -125,26 +125,30 @@ async def create_scan(
 
         try:
             fi_data = await field_image.read()
-            _, fi_url = await StorageService.upload_image(
-                file_data=fi_data,
-                filename=field_image.filename,
-                user_id=current_user.id,
-                bucket_name=settings.STORAGE_BUCKET_FIELDS,
-            )
-            # Update field record with the image URL
-            from models import Field
-            from sqlalchemy import and_
+            if fi_data:
+                _, fi_url = await StorageService.upload_image(
+                    file_data=fi_data,
+                    filename=field_image.filename,
+                    user_id=str(current_user.id),
+                    bucket_name=settings.STORAGE_BUCKET_FIELDS,
+                )
+                # Update field record with the image URL
+                from models import Field
+                from sqlalchemy import and_
 
-            target_field = (
-                db.query(Field)
-                .filter(and_(Field.id == field_id, Field.user_id == current_user.id))
-                .first()
-            )
-            if target_field:
-                target_field.field_image_url = fi_url
-                db.commit()
+                target_field = (
+                    db.query(Field)
+                    .filter(and_(Field.id == field_id, Field.user_id == current_user.id))
+                    .first()
+                )
+                if target_field:
+                    target_field.field_image_url = fi_url
+                    db.commit()
         except Exception as fe:
-            logger.warning(f"Field image upload during scan creation failed: {str(fe)}")
+            logger.error(
+                f"Field image upload during scan creation failed: {str(fe)}",
+                exc_info=True,
+            )
 
     # Read image data
     image_data = await image.read()
