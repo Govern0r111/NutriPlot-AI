@@ -51,6 +51,17 @@ class ScanUpdate(BaseModel):
     location: Optional[LocationPoint] = None
 
 
+class FertilizerRecommendation(BaseModel):
+    """Actionable fertilizer recommendation derived from ML diagnosis"""
+
+    fertilizer: str = Field(..., description="Recommended fertilizer product(s)")
+    dose: str = Field(..., description="Application rate (e.g. 40–60 kg N/ha)")
+    application_method: str = Field(..., description="How to apply the fertilizer")
+    timing: str = Field(..., description="When to apply")
+    urgency: str = Field(..., description="Urgency level: none | low | medium | high")
+    notes: str = Field(..., description="Additional agronomic notes")
+
+
 class DiagnosisResult(BaseModel):
     """ML model diagnosis result"""
 
@@ -92,6 +103,11 @@ class ScanResponse(ScanBase):
     )
     severity: Optional[str] = Field(None, description="Deficiency severity")
     model_version: Optional[str] = Field(None, description="ML model version used")
+
+    # Actionable recommendation derived from deficiency
+    recommendation: Optional[FertilizerRecommendation] = Field(
+        None, description="Fertilizer recommendation based on diagnosis"
+    )
 
     # Metadata
     processing_time_ms: Optional[int] = Field(

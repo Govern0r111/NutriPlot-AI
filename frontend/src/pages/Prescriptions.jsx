@@ -1,256 +1,631 @@
-import { useState, useEffect } from 'react';
-import { useToast } from '../context/ToastContext';
-import { getFields } from '../services/fieldService';
+import { useState, useRef, useCallback } from 'react';
 import Sidebar from '../components/layout/Sidebar';
 import BottomNav from '../components/layout/BottomNav';
-import PrescriptionPanel from '../components/PrescriptionPanel';
-import ScanHistory from '../components/ScanHistory';
-import { Button } from '../components/ui/Button';
-import { Spinner } from '../components/ui/Spinner';
+import { diagnoseLeaf, calculatePrescription } from '../services/prescriptionService';
 import {
-  FileText,
-  CheckCircle,
-  AlertCircle,
-  History,
-  ChevronRight,
-  Leaf,
-  ArrowLeft,
+  Upload, Leaf, FlaskConical, CheckCircle2, AlertTriangle,
+  ChevronRight, RotateCcw, DollarSign, Droplets, Clock,
 } from 'lucide-react';
 
+/* ── helpers ──────────────────────────────────────────── */
+const CROPS = ['Wheat', 'Rice', 'Corn', 'Maize', 'Soybean', 'Cotton', 'Potato', 'Tomato', 'Sugarcane', 'Other'];
+const UNITS = ['acres', 'hectares', 'square_meters'];
+const UNIT_LABELS = { acres: 'Acres', hectares: 'Hectares', square_meters: 'Sq Meters' };
+
+const deficiencyColor = (d = '') => {
+  const l = d.toLowerCase();
+  if (l.includes('nitrogen'))   return { accent: '#f59e0b', bg: 'rgba(245,158,11,0.10)' };
+  if (l.includes('potassium'))  return { accent: '#ef4444', bg: 'rgba(239,68,68,0.10)' };
+  if (l.includes('phosphorus')) return { accent: '#f97316', bg: 'rgba(249,115,22,0.10)' };
+  if (l.includes('magnesium'))  return { accent: '#8b5cf6', bg: 'rgba(139,92,246,0.10)' };
+  if (l.includes('iron'))       return { accent: '#6366f1', bg: 'rgba(99,102,241,0.10)' };
+  if (l.includes('calcium'))    return { accent: '#06b6d4', bg: 'rgba(6,182,212,0.10)' };
+  if (l.includes('healthy'))    return { accent: '#10b981', bg: 'rgba(16,185,129,0.10)' };
+  return { accent: 'rgba(235,235,235,0.6)', bg: 'rgba(255,255,255,0.06)' };
+};
+
+/* ── main component ────────────────────────────────────── */
 const Prescriptions = () => {
-  const { toast } = useToast();
+  // Step: 1 = upload/diagnose  2 = form  3 = result
+  const [step, setStep] = useState(1);
+  const [dragOver, setDragOver] = useState(false);
+  const [imagePreview, setImagePreview] = useState(null);
+  const [imageFile, setImageFile] = useState(null);
+  const [diagnosing, setDiagnosing] = useState(false);
+  const [diagnosis, setDiagnosis] = useState(null);    // {deficiency, confidence, severity, is_healthy}
+  const [diagError, setDiagError]   = useState('');
 
-  const [fields, setFields] = useState([]);
-  const [selectedField, setSelectedField] = useState(null);
-  const [view, setView] = useState('fields'); // 'fields' | 'history'
-  const [isPrescriptionOpen, setIsPrescriptionOpen] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [cropType, setCropType]     = useState('Wheat');
+  const [area, setArea]             = useState('');
+  const [unit, setUnit]             = useState('acres');
+  const [calculating, setCalculating] = useState(false);
+  const [calcError, setCalcError]   = useState('');
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    fetchFields();
+  const [result, setResult]         = useState(null);  // CalculateResponse
+
+  const fileInputRef = useRef(null);
+
+  /* ── file handlers ── */
+  const handleFile = useCallback((file) => {
+    if (!file || !file.type.startsWith('image/')) return;
+    setImageFile(file);
+    setDiagnosis(null);
+    setDiagError('');
+    const reader = new FileReader();
+    reader.onload = (e) => setImagePreview(e.target.result);
+    reader.readAsDataURL(file);
   }, []);
 
-  const fetchFields = async () => {
+  const onDrop = useCallback((e) => {
+    e.preventDefault();
+    setDragOver(false);
+    const file = e.dataTransfer.files?.[0];
+    handleFile(file);
+  }, [handleFile]);
+
+  const onFileChange = (e) => handleFile(e.target.files?.[0]);
+
+  /* ── Step 1: diagnose ── */
+  const handleDiagnose = async () => {
+    if (!imageFile) return;
+    setDiagnosing(true);
+    setDiagError('');
     try {
-      setLoading(true);
-      const response = await getFields({ page: 1, page_size: 100 });
-      setFields(response.items || []);
-    } catch (error) {
-      console.error('Failed to fetch fields:', error);
-      toast.error('Failed to load fields');
+      const data = await diagnoseLeaf(imageFile);
+      setDiagnosis(data);
+      if (!data.is_healthy) setStep(2);
+    } catch (err) {
+      setDiagError(err?.response?.data?.detail || 'Diagnosis failed. Please try again.');
     } finally {
-      setLoading(false);
+      setDiagnosing(false);
     }
   };
 
-  const handleViewPrescription = (field) => {
-    setSelectedField(field);
-    setIsPrescriptionOpen(true);
-  };
-
-  const handleViewHistory = (field) => {
-    setSelectedField(field);
-    setView('history');
-  };
-
-  const handleScanClick = (scan) => {
-    // Open prescription panel for the field this scan belongs to
-    const field = fields.find((f) => f.id === scan.field_id) || selectedField;
-    if (field) {
-      setSelectedField(field);
-      setIsPrescriptionOpen(true);
+  /* ── Step 2: calculate ── */
+  const handleCalculate = async () => {
+    if (!area || isNaN(Number(area)) || Number(area) <= 0) {
+      setCalcError('Please enter a valid field area.');
+      return;
+    }
+    setCalculating(true);
+    setCalcError('');
+    try {
+      const data = await calculatePrescription({
+        deficiency: diagnosis.deficiency,
+        severity:   diagnosis.severity || 'Moderate',
+        crop_type:  cropType,
+        area:       parseFloat(area),
+        unit,
+      });
+      setResult(data);
+      setStep(3);
+    } catch (err) {
+      setCalcError(err?.response?.data?.detail || 'Calculation failed. Please try again.');
+    } finally {
+      setCalculating(false);
     }
   };
 
-  const handleBackToFields = () => {
-    setView('fields');
-    setSelectedField(null);
+  /* ── reset ── */
+  const handleReset = () => {
+    setStep(1);
+    setImagePreview(null);
+    setImageFile(null);
+    setDiagnosis(null);
+    setDiagError('');
+    setArea('');
+    setCalcError('');
+    setResult(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  // Determine status badge for a field's latest scan
-  const getFieldStatusBadge = (field) => {
-    const latest = field.latest_scan || field.last_scan;
-    if (!latest) {
-      return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">
-          No scans yet
-        </span>
-      );
-    }
-    const diagnosis = latest.deficiency_detected?.toLowerCase();
-    if (diagnosis === 'healthy') {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800 border border-green-200">
-          <CheckCircle size={12} />
-          Healthy
-        </span>
-      );
-    }
-    if (diagnosis) {
-      return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 border border-yellow-200">
-          <AlertCircle size={12} />
-          {diagnosis.charAt(0).toUpperCase() + diagnosis.slice(1)} Deficiency
-        </span>
-      );
-    }
-    return (
-      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">
-        Pending
-      </span>
-    );
-  };
+  /* ── derived ── */
+  const { accent, bg: accentBg } = diagnosis ? deficiencyColor(diagnosis.deficiency) : { accent: '#10b981', bg: 'rgba(16,185,129,0.10)' };
 
-  if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
-        <Spinner size="lg" />
-      </div>
-    );
-  }
-
+  /* ══ RENDER ═════════════════════════════════════════════ */
   return (
-    <div className="flex h-screen bg-gray-50">
-      {/* Desktop Sidebar */}
+    <div style={{ display: 'flex', minHeight: '100vh', background: '#050505', color: '#EBEBEB' }}>
+      {/* Sidebar (desktop) */}
+      <div style={{ display: 'none' }} className="lg-sidebar">
+        <div style={{ display: 'none' }}>
+          <Sidebar />
+        </div>
+      </div>
       <div className="hidden lg:block">
         <Sidebar />
       </div>
 
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
-        <div className="bg-white border-b px-4 py-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            {view === 'history' && (
-              <button
-                onClick={handleBackToFields}
-                className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-                aria-label="Back to fields"
-              >
-                <ArrowLeft className="h-5 w-5 text-gray-600" />
-              </button>
-            )}
-            <div>
-              <h1 className="text-2xl font-bold text-gray-900">
-                {view === 'history' && selectedField
-                  ? `${selectedField.name} — Scan History`
-                  : 'Prescriptions'}
-              </h1>
-              <p className="text-sm text-gray-600">
-                {view === 'history'
-                  ? 'Full scan history and health trends for this field'
-                  : 'Fertilizer recommendations for your fields'}
-              </p>
-            </div>
+      {/* Main */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowX: 'hidden', paddingBottom: '5rem' }}>
+
+        {/* ── Page header ── */}
+        <div style={{
+          padding: '2rem 2rem 0',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        }}>
+          <div>
+            <p style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.65rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.35)', margin: 0 }}>
+              NutriPlot AI
+            </p>
+            <h1 style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: 'clamp(1.7rem, 3vw, 2.4rem)', fontWeight: 400, color: '#EBEBEB', margin: '0.2rem 0 0' }}>
+              Prescription Calculator
+            </h1>
           </div>
+          {step !== 1 && (
+            <button onClick={handleReset} style={{
+              display: 'flex', alignItems: 'center', gap: '0.4rem',
+              fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.78rem',
+              color: 'rgba(235,235,235,0.45)', background: 'none', border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '8px', padding: '0.45rem 0.9rem', cursor: 'pointer',
+              transition: 'color 0.2s, border-color 0.2s',
+            }}
+              onMouseEnter={(e) => { e.currentTarget.style.color = '#EBEBEB'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.25)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.color = 'rgba(235,235,235,0.45)'; e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; }}
+            >
+              <RotateCcw size={13} /> New scan
+            </button>
+          )}
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-auto p-4 sm:p-6">
-          {/* ── Field Cards View ── */}
-          {view === 'fields' && (
-            <>
-              {fields.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-center">
-                  <Leaf className="h-16 w-16 text-gray-300 mb-4" />
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">No fields yet</h3>
-                  <p className="text-gray-600 mb-4">
-                    Create a field and run a scan to generate prescriptions.
-                  </p>
-                  <Button onClick={() => (window.location.href = '/fields')}>
-                    Go to Fields
-                  </Button>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {fields.map((field) => (
-                    <div
-                      key={field.id}
-                      className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden"
+        {/* ── Step indicator ── */}
+        <div style={{ padding: '1.25rem 2rem 0', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          {[1, 2, 3].map((s) => (
+            <div key={s} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <div style={{
+                width: 28, height: 28, borderRadius: '50%',
+                background: step >= s ? '#10b981' : 'rgba(255,255,255,0.06)',
+                border: `1px solid ${step >= s ? '#10b981' : 'rgba(255,255,255,0.1)'}`,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.72rem', fontWeight: 600,
+                color: step >= s ? '#050505' : 'rgba(235,235,235,0.3)',
+                transition: 'all 0.3s',
+              }}>
+                {s}
+              </div>
+              <span style={{
+                fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.68rem',
+                letterSpacing: '0.06em', textTransform: 'uppercase',
+                color: step >= s ? 'rgba(235,235,235,0.7)' : 'rgba(235,235,235,0.25)',
+                transition: 'color 0.3s',
+              }}>
+                {s === 1 ? 'Diagnose' : s === 2 ? 'Field Info' : 'Prescription'}
+              </span>
+              {s < 3 && <div style={{ width: 32, height: 1, background: step > s ? '#10b981' : 'rgba(255,255,255,0.07)', transition: 'background 0.3s' }} />}
+            </div>
+          ))}
+        </div>
+
+        {/* ── Content area ── */}
+        <div style={{ padding: '1.5rem 2rem', flex: 1 }}>
+
+          {/* ════ STEP 1: Upload & Diagnose ════ */}
+          {step === 1 && (
+            <div style={{ maxWidth: 680, margin: '0 auto' }}>
+              {/* Drop zone */}
+              <div
+                onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={onDrop}
+                onClick={() => !imagePreview && fileInputRef.current?.click()}
+                style={{
+                  background: dragOver ? 'rgba(16,185,129,0.06)' : imagePreview ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.02)',
+                  border: `2px dashed ${dragOver ? '#10b981' : imagePreview ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.10)'}`,
+                  borderRadius: '20px',
+                  padding: imagePreview ? '1rem' : '3.5rem 2rem',
+                  cursor: imagePreview ? 'default' : 'pointer',
+                  textAlign: 'center', transition: 'all 0.2s',
+                  position: 'relative', overflow: 'hidden',
+                  minHeight: imagePreview ? 0 : 220,
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+                }}
+              >
+                {imagePreview ? (
+                  <div style={{ width: '100%', position: 'relative' }}>
+                    <img
+                      src={imagePreview}
+                      alt="Leaf preview"
+                      style={{ width: '100%', maxHeight: 300, objectFit: 'contain', borderRadius: '12px' }}
+                    />
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleReset(); }}
+                      style={{
+                        position: 'absolute', top: 10, right: 10,
+                        background: 'rgba(0,0,0,0.6)', border: 'none', borderRadius: '50%',
+                        width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        cursor: 'pointer', color: '#EBEBEB',
+                      }}
                     >
-                      {/* Field Card Header */}
-                      <div className="p-5">
-                        <div className="flex items-start justify-between mb-3">
-                          <div>
-                            <h3 className="text-base font-semibold text-gray-900 mb-0.5">
-                              {field.name}
-                            </h3>
-                            {field.crop_type && (
-                              <p className="text-sm text-gray-500 capitalize">
-                                {field.crop_type}
-                              </p>
-                            )}
-                          </div>
-                          {getFieldStatusBadge(field)}
-                        </div>
-
-                        {/* Stats row */}
-                        <div className="flex gap-4 text-sm text-gray-600 mb-4">
-                          {(field.area_acres || field.area_hectares) && (
-                            <span>
-                              {field.area_acres?.toFixed(1)
-                                ? `${field.area_acres.toFixed(1)} ac`
-                                : `${field.area_hectares?.toFixed(1)} ha`}
-                            </span>
-                          )}
-                          {field.scan_count != null && (
-                            <span>{field.scan_count} scan{field.scan_count !== 1 ? 's' : ''}</span>
-                          )}
-                        </div>
-
-                        {/* Action Buttons */}
-                        <div className="flex gap-2">
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="flex-1"
-                            onClick={() => handleViewHistory(field)}
-                          >
-                            <History size={14} className="mr-1.5" />
-                            History
-                          </Button>
-                          <Button
-                            size="sm"
-                            className="flex-1"
-                            onClick={() => handleViewPrescription(field)}
-                          >
-                            <FileText size={14} className="mr-1.5" />
-                            Prescription
-                            <ChevronRight size={14} className="ml-1" />
-                          </Button>
-                        </div>
-                      </div>
+                      <RotateCcw size={13} />
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    <div style={{
+                      width: 64, height: 64, borderRadius: '50%',
+                      background: 'rgba(16,185,129,0.08)', border: '1px solid rgba(16,185,129,0.18)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: '1.25rem',
+                    }}>
+                      <Upload size={26} color="#10b981" />
                     </div>
-                  ))}
+                    <p style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '1.3rem', color: '#EBEBEB', margin: '0 0 0.4rem' }}>
+                      Drop a leaf image here
+                    </p>
+                    <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', color: 'rgba(235,235,235,0.35)', margin: 0 }}>
+                      or click to browse — JPEG, PNG supported
+                    </p>
+                  </>
+                )}
+              </div>
+              <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }} onChange={onFileChange} />
+
+              {/* Change image link */}
+              {imagePreview && (
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  style={{
+                    fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.75rem',
+                    color: 'rgba(235,235,235,0.35)', background: 'none', border: 'none',
+                    cursor: 'pointer', padding: '0.5rem 0', display: 'block', marginTop: '0.5rem',
+                  }}
+                >
+                  Change image
+                </button>
+              )}
+
+              {/* Diagnosis result badge */}
+              {diagnosis && (
+                <div style={{
+                  marginTop: '1.25rem',
+                  background: accentBg,
+                  border: `1px solid ${accent}33`,
+                  borderRadius: '14px',
+                  padding: '1rem 1.25rem',
+                  display: 'flex', alignItems: 'center', gap: '0.75rem',
+                }}>
+                  {diagnosis.is_healthy
+                    ? <CheckCircle2 size={22} color="#10b981" />
+                    : <AlertTriangle size={22} color={accent} />}
+                  <div style={{ flex: 1 }}>
+                    <p style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '1.2rem', color: accent, margin: 0 }}>
+                      {diagnosis.deficiency}
+                    </p>
+                    <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.78rem', color: 'rgba(235,235,235,0.45)', margin: '0.1rem 0 0' }}>
+                      {diagnosis.confidence}% confidence · {diagnosis.severity} severity
+                    </p>
+                  </div>
                 </div>
               )}
-            </>
+
+              {/* Healthy branch */}
+              {diagnosis?.is_healthy && (
+                <div style={{
+                  marginTop: '0.75rem',
+                  background: 'rgba(16,185,129,0.05)', border: '1px solid rgba(16,185,129,0.15)',
+                  borderRadius: '12px', padding: '0.8rem 1rem',
+                  fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', color: 'rgba(235,235,235,0.5)',
+                }}>
+                  Your plant appears healthy. No fertilizer prescription is needed at this time.
+                </div>
+              )}
+
+              {diagError && (
+                <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', color: '#ef4444', marginTop: '0.75rem' }}>
+                  {diagError}
+                </p>
+              )}
+
+              {/* Analyse button */}
+              {imageFile && !diagnosis && (
+                <button
+                  onClick={handleDiagnose}
+                  disabled={diagnosing}
+                  style={{
+                    marginTop: '1.25rem', width: '100%',
+                    background: diagnosing ? 'rgba(16,185,129,0.3)' : '#10b981',
+                    border: 'none', borderRadius: '12px',
+                    padding: '0.875rem 1rem',
+                    fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: '0.9rem',
+                    color: diagnosing ? 'rgba(5,5,5,0.6)' : '#050505',
+                    cursor: diagnosing ? 'not-allowed' : 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                    transition: 'background 0.2s',
+                  }}
+                >
+                  {diagnosing ? (
+                    <>
+                      <span style={{ width: 16, height: 16, border: '2px solid rgba(5,5,5,0.4)', borderTopColor: '#050505', borderRadius: '50%', animation: 'spin 0.8s linear infinite', display: 'inline-block' }} />
+                      Analysing…
+                    </>
+                  ) : (
+                    <><Leaf size={16} /> Analyse Leaf</>
+                  )}
+                </button>
+              )}
+
+              {/* Continue to step 2 (after diagnosis of deficiency) */}
+              {diagnosis && !diagnosis.is_healthy && (
+                <button
+                  onClick={() => setStep(2)}
+                  style={{
+                    marginTop: '1rem', width: '100%',
+                    background: 'rgba(255,255,255,0.04)',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '12px', padding: '0.875rem 1rem',
+                    fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: '0.9rem',
+                    color: '#EBEBEB',
+                    cursor: 'pointer',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                    transition: 'border-color 0.2s, background 0.2s',
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.background = 'rgba(16,185,129,0.06)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
+                >
+                  Enter field details <ChevronRight size={16} />
+                </button>
+              )}
+            </div>
           )}
 
-          {/* ── Scan History View ── */}
-          {view === 'history' && selectedField && (
-            <ScanHistory
-              fieldId={selectedField.id}
-              onScanClick={handleScanClick}
-            />
+          {/* ════ STEP 2: Field Info Form ════ */}
+          {step === 2 && diagnosis && (
+            <div style={{ maxWidth: 560, margin: '0 auto' }}>
+
+              {/* Diagnosis summary pill */}
+              <div style={{
+                background: accentBg, border: `1px solid ${accent}33`,
+                borderRadius: '12px', padding: '0.7rem 1rem',
+                display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.75rem',
+              }}>
+                <AlertTriangle size={16} color={accent} />
+                <span style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.82rem', color: accent }}>
+                  {diagnosis.deficiency} · {diagnosis.confidence}% confidence · {diagnosis.severity}
+                </span>
+              </div>
+
+              {/* Crop type */}
+              <div style={{ marginBottom: '1.25rem' }}>
+                <label style={{ display: 'block', fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.7rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.4)', marginBottom: '0.5rem' }}>
+                  Crop type
+                </label>
+                <select
+                  value={cropType}
+                  onChange={(e) => setCropType(e.target.value)}
+                  style={{
+                    width: '100%', background: 'rgba(255,255,255,0.04)',
+                    border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px',
+                    padding: '0.75rem 0.9rem', color: '#EBEBEB',
+                    fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.9rem',
+                    cursor: 'pointer', outline: 'none',
+                  }}
+                  onFocus={(e) => { e.target.style.borderColor = '#10b981'; }}
+                  onBlur={(e) => { e.target.style.borderColor = 'rgba(255,255,255,0.1)'; }}
+                >
+                  {CROPS.map((c) => <option key={c} value={c} style={{ background: '#111' }}>{c}</option>)}
+                </select>
+              </div>
+
+              {/* Area input */}
+              <div style={{ marginBottom: '1.25rem' }}>
+                <label style={{ display: 'block', fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.7rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.4)', marginBottom: '0.5rem' }}>
+                  Affected area
+                </label>
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="e.g. 2.5"
+                  value={area}
+                  onChange={(e) => { setArea(e.target.value); setCalcError(''); }}
+                  style={{
+                    width: '100%', boxSizing: 'border-box',
+                    background: 'rgba(255,255,255,0.04)',
+                    border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px',
+                    padding: '0.75rem 0.9rem', color: '#EBEBEB',
+                    fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.9rem',
+                    outline: 'none',
+                  }}
+                  onFocus={(e) => { e.target.style.borderColor = '#10b981'; }}
+                  onBlur={(e) => { e.target.style.borderColor = 'rgba(255,255,255,0.1)'; }}
+                />
+              </div>
+
+              {/* Unit selector */}
+              <div style={{ marginBottom: '1.75rem' }}>
+                <label style={{ display: 'block', fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.7rem', letterSpacing: '0.08em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.4)', marginBottom: '0.5rem' }}>
+                  Unit
+                </label>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  {UNITS.map((u) => (
+                    <button
+                      key={u}
+                      onClick={() => setUnit(u)}
+                      style={{
+                        flex: 1, padding: '0.6rem 0.4rem',
+                        background: unit === u ? '#10b981' : 'rgba(255,255,255,0.03)',
+                        border: `1px solid ${unit === u ? '#10b981' : 'rgba(255,255,255,0.1)'}`,
+                        borderRadius: '9px',
+                        fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.78rem', fontWeight: unit === u ? 600 : 400,
+                        color: unit === u ? '#050505' : 'rgba(235,235,235,0.55)',
+                        cursor: 'pointer', transition: 'all 0.2s',
+                      }}
+                    >
+                      {UNIT_LABELS[u]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {calcError && (
+                <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', color: '#ef4444', marginBottom: '0.75rem' }}>
+                  {calcError}
+                </p>
+              )}
+
+              <button
+                onClick={handleCalculate}
+                disabled={calculating}
+                style={{
+                  width: '100%',
+                  background: calculating ? 'rgba(16,185,129,0.3)' : '#10b981',
+                  border: 'none', borderRadius: '12px',
+                  padding: '0.9rem 1rem',
+                  fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: '0.95rem',
+                  color: calculating ? 'rgba(5,5,5,0.6)' : '#050505',
+                  cursor: calculating ? 'not-allowed' : 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                  transition: 'background 0.2s',
+                }}
+              >
+                {calculating ? (
+                  <>
+                    <span style={{ width: 16, height: 16, border: '2px solid rgba(5,5,5,0.4)', borderTopColor: '#050505', borderRadius: '50%', animation: 'spin 0.8s linear infinite', display: 'inline-block' }} />
+                    Calculating…
+                  </>
+                ) : (
+                  <><FlaskConical size={16} /> Calculate Prescription</>
+                )}
+              </button>
+
+              <button
+                onClick={() => setStep(1)}
+                style={{
+                  marginTop: '0.6rem', width: '100%',
+                  background: 'none', border: 'none',
+                  fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.78rem',
+                  color: 'rgba(235,235,235,0.3)', cursor: 'pointer', padding: '0.4rem',
+                }}
+              >
+                ← Back
+              </button>
+            </div>
           )}
+
+          {/* ════ STEP 3: Prescription Result ════ */}
+          {step === 3 && result && (
+            <div style={{ maxWidth: 640, margin: '0 auto' }}>
+
+              {/* Hero result card */}
+              <div style={{
+                background: `linear-gradient(135deg, ${accentBg} 0%, rgba(255,255,255,0.02) 100%)`,
+                border: `1px solid ${accent}33`,
+                borderRadius: '20px', padding: '2rem',
+                marginBottom: '1rem',
+              }}>
+                <p style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.66rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.35)', margin: '0 0 0.5rem' }}>
+                  Fertilizer prescription
+                </p>
+                <h2 style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: 'clamp(2.2rem, 5vw, 3.5rem)', fontWeight: 400, color: accent, margin: '0 0 0.25rem', lineHeight: 1.1 }}>
+                  {result.total_quantity_kg} kg
+                </h2>
+                <p style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '1.15rem', color: '#EBEBEB', margin: '0 0 0.2rem' }}>
+                  of {result.fertilizer_type}
+                </p>
+                <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', color: 'rgba(235,235,235,0.4)', margin: 0 }}>
+                  for {result.area_acres} acres of {result.crop_type} ({result.deficiency} · {result.severity})
+                </p>
+              </div>
+
+              {/* Summary sentence */}
+              <div style={{
+                background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)',
+                borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1rem',
+              }}>
+                <p style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '1.05rem', color: 'rgba(235,235,235,0.75)', margin: 0, lineHeight: 1.6 }}>
+                  "{result.summary}"
+                </p>
+              </div>
+
+              {/* Stats grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem', marginBottom: '1rem' }}>
+                {/* Cost */}
+                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '14px', padding: '1rem 1.1rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
+                    <DollarSign size={14} color="rgba(235,235,235,0.35)" />
+                    <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.3)' }}>Est. cost</span>
+                  </div>
+                  <p style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '1.6rem', color: '#EBEBEB', margin: 0 }}>${result.estimated_cost_usd}</p>
+                </div>
+                {/* Rate */}
+                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '14px', padding: '1rem 1.1rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
+                    <Droplets size={14} color="rgba(235,235,235,0.35)" />
+                    <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.3)' }}>Rate / acre</span>
+                  </div>
+                  <p style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '1.6rem', color: '#EBEBEB', margin: 0 }}>{result.rate_per_acre} kg</p>
+                </div>
+              </div>
+
+              {/* Application timing */}
+              {result.application_timing && (
+                <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1rem' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                    <Clock size={14} color="rgba(235,235,235,0.35)" />
+                    <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.35)' }}>Application timing</span>
+                  </div>
+                  <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.85rem', color: 'rgba(235,235,235,0.7)', margin: '0 0 0.3rem', fontWeight: 500 }}>
+                    {result.application_timing.stage}
+                  </p>
+                  <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', color: 'rgba(235,235,235,0.45)', margin: '0 0 0.3rem' }}>
+                    {result.application_timing.timing}
+                  </p>
+                  {result.application_timing.notes && (
+                    <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.78rem', color: 'rgba(235,235,235,0.35)', margin: 0, fontStyle: 'italic' }}>
+                      {result.application_timing.notes}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Safety notes */}
+              {result.safety_notes?.length > 0 && (
+                <div style={{ background: 'rgba(245,158,11,0.04)', border: '1px solid rgba(245,158,11,0.12)', borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
+                  <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(245,158,11,0.55)', display: 'block', marginBottom: '0.6rem' }}>
+                    Safety reminders
+                  </span>
+                  <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
+                    {result.safety_notes.map((note, i) => (
+                      <li key={i} style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.78rem', color: 'rgba(235,235,235,0.4)', marginBottom: '0.3rem' }}>
+                        {note}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {/* New scan button */}
+              <button
+                onClick={handleReset}
+                style={{
+                  width: '100%',
+                  background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
+                  borderRadius: '12px', padding: '0.875rem 1rem',
+                  fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: '0.9rem',
+                  color: '#EBEBEB', cursor: 'pointer',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
+                  transition: 'border-color 0.2s, background 0.2s',
+                }}
+                onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.background = 'rgba(16,185,129,0.06)'; }}
+                onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
+              >
+                <RotateCcw size={15} /> New prescription
+              </button>
+            </div>
+          )}
+
         </div>
       </div>
 
-      {/* Prescription Side Panel */}
-      <PrescriptionPanel
-        fieldId={selectedField?.id}
-        isOpen={isPrescriptionOpen}
-        onClose={() => setIsPrescriptionOpen(false)}
-      />
-
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile bottom nav */}
       <div className="lg:hidden">
         <BottomNav />
       </div>
+
+      <style>{`
+        @keyframes spin { to { transform: rotate(360deg); } }
+      `}</style>
     </div>
   );
 };
 
 export default Prescriptions;
+

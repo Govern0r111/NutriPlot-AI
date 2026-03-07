@@ -38,8 +38,34 @@ export const getPrescriptionReport = async (fieldId) => {
   }
 };
 
+/**
+ * Diagnose a leaf image using ML (no field required)
+ * @param {File} imageFile - Leaf image file
+ * @returns {Promise<{deficiency: string, confidence: number, is_healthy: boolean, severity: string}>}
+ */
+export const diagnoseLeaf = async (imageFile) => {
+  const formData = new FormData();
+  formData.append('image', imageFile);
+  const response = await api.post('/prescriptions/diagnose', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+};
+
+/**
+ * Calculate exact fertilizer prescription
+ * @param {{deficiency: string, severity: string, crop_type: string, area: number, unit: string}} data
+ * @returns {Promise<Object>} Calculation result with total_quantity_kg, cost, timing etc.
+ */
+export const calculatePrescription = async (data) => {
+  const response = await api.post('/prescriptions/calculate', data);
+  return response.data;
+};
+
 export default {
   getPrescription,
   getAvailableFertilizers,
   getPrescriptionReport,
+  diagnoseLeaf,
+  calculatePrescription,
 };
