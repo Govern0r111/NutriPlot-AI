@@ -236,6 +236,23 @@
   from { width: 0 !important; }
 }
 
+/* ── Browser autofill — preserve dark background ─────────────────────────── */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0px 1000px #0d0d0d inset !important;
+  -webkit-text-fill-color: #EBEBEB !important;
+  caret-color: #EBEBEB;
+  transition: background-color 9999s ease-in-out 0s;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+
+/* ── Spin keyframe (used by loading spinners) ────────────────────────────── */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 /* ── Legacy utilities (kept for existing pages) ─────────────────────────── */
 @layer utilities {
   .animation-delay-2000 { animation-delay: 2s; }

@@ -342,7 +342,7 @@ const Home = () => {
             initial={{ opacity: 0 }}
             whileInView={{ opacity: 1 }}
             viewport={{ once: true }}
-            className="shimmer-card rounded-[40px] overflow-hidden mb-16"
+            className="rounded-[40px] overflow-hidden mb-16"
             style={{ height: '420px', background: 'rgba(255,255,255,0.015)' }}
           >
             <FeaturesScene />
@@ -409,7 +409,7 @@ const Home = () => {
             viewport={{ once: true }}
           >
             <div
-              className="shimmer-card rounded-[40px] overflow-x-auto"
+              className="rounded-[40px] overflow-x-auto"
               style={{ background: 'rgba(255,255,255,0.02)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}
             >
               {/* Header row */}
