@@ -1,6 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Map, Camera, FileText, User, LogOut } from 'lucide-react';
-import { cn } from '../../lib/utils';
 import { useAuth } from '../../context/AuthContext';
 import Logo from '../Logo';
 
@@ -25,57 +24,149 @@ const Sidebar = () => {
   };
 
   return (
-    <aside className="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 lg:bg-white lg:border-r lg:border-gray-200">
-      {/* Logo/Brand */}
-      <div className="flex items-center h-16 px-5 border-b border-gray-200">
-        <Logo variant="banner" className="h-25 w-80" />
+    <aside
+      className="hidden lg:flex lg:flex-col"
+      style={{
+        width: '240px',
+        flexShrink: 0,
+        height: '100vh',
+        position: 'sticky',
+        top: 0,
+        background: '#080808',
+        borderRight: '1px solid rgba(255,255,255,0.06)',
+        overflowY: 'auto',
+      }}
+    >
+      {/* Logo */}
+      <div style={{
+        display: 'flex',
+        alignItems: 'center',
+        height: '64px',
+        padding: '0 1.25rem',
+        borderBottom: '1px solid rgba(255,255,255,0.06)',
+        flexShrink: 0,
+      }}>
+        <Logo variant="banner" style={{ height: '36px', width: 'auto' }} />
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 px-4 py-6 space-y-1 overflow-y-auto">
+      <nav style={{ flex: 1, padding: '1.25rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '2px' }}>
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
-
           return (
             <Link
               key={item.path}
               to={item.path}
-              className={cn(
-                'flex items-center gap-3 px-4 py-3 rounded-lg transition-colors',
-                'text-sm font-medium',
-                isActive
-                  ? 'bg-green-50 text-green-700'
-                  : 'text-gray-700 hover:bg-gray-100'
-              )}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.75rem',
+                padding: '0.625rem 0.875rem',
+                borderRadius: '10px',
+                textDecoration: 'none',
+                fontFamily: 'Inter, sans-serif',
+                fontSize: '0.875rem',
+                fontWeight: isActive ? 500 : 400,
+                color: isActive ? '#10b981' : 'rgba(235,235,235,0.45)',
+                background: isActive ? 'rgba(16,185,129,0.08)' : 'transparent',
+                borderLeft: isActive ? '2px solid #10b981' : '2px solid transparent',
+                transition: 'all 0.2s cubic-bezier(0.16, 1, 0.3, 1)',
+              }}
+              onMouseEnter={(e) => {
+                if (!isActive) {
+                  e.currentTarget.style.color = 'rgba(235,235,235,0.8)';
+                  e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!isActive) {
+                  e.currentTarget.style.color = 'rgba(235,235,235,0.45)';
+                  e.currentTarget.style.background = 'transparent';
+                }
+              }}
             >
-              <Icon size={20} />
+              <Icon size={17} />
               <span>{item.label}</span>
             </Link>
           );
         })}
       </nav>
 
-      {/* User Info & Logout */}
-      <div className="border-t border-gray-200 p-4">
-        <div className="flex items-center gap-3 px-4 py-3 mb-2">
-          <div className="w-10 h-10 rounded-full bg-green-100 flex items-center justify-center">
-            <span className="text-green-700 font-semibold text-sm">
+      {/* User / Logout */}
+      <div style={{
+        borderTop: '1px solid rgba(255,255,255,0.06)',
+        padding: '1rem 0.75rem',
+        flexShrink: 0,
+      }}>
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '0.75rem',
+          padding: '0.5rem 0.875rem',
+          marginBottom: '0.25rem',
+        }}>
+          <div style={{
+            width: '34px',
+            height: '34px',
+            borderRadius: '50%',
+            background: 'rgba(16,185,129,0.12)',
+            border: '1px solid rgba(16,185,129,0.2)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}>
+            <span style={{
+              fontFamily: "'Space Grotesk', sans-serif",
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              color: '#10b981',
+            }}>
               {user?.email?.[0]?.toUpperCase() || 'U'}
             </span>
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-gray-900 truncate">
-              {user?.email || 'User'}
-            </p>
-          </div>
+          <p style={{
+            fontFamily: 'Inter, sans-serif',
+            fontSize: '0.8rem',
+            color: 'rgba(235,235,235,0.5)',
+            margin: 0,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+            minWidth: 0,
+          }}>
+            {user?.email || 'User'}
+          </p>
         </div>
         <button
           onClick={handleLogout}
-          className="flex items-center gap-3 px-4 py-3 w-full rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '0.75rem',
+            padding: '0.625rem 0.875rem',
+            width: '100%',
+            background: 'transparent',
+            border: 'none',
+            borderRadius: '10px',
+            cursor: 'pointer',
+            fontFamily: 'Inter, sans-serif',
+            fontSize: '0.875rem',
+            color: 'rgba(239,68,68,0.6)',
+            transition: 'color 0.2s, background 0.2s',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.color = '#ef4444';
+            e.currentTarget.style.background = 'rgba(239,68,68,0.07)';
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.color = 'rgba(239,68,68,0.6)';
+            e.currentTarget.style.background = 'transparent';
+          }}
         >
-          <LogOut size={20} />
-          <span>Logout</span>
+          <LogOut size={17} />
+          <span>Log out</span>
         </button>
       </div>
     </aside>
