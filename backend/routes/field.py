@@ -135,18 +135,25 @@ async def create_field(
     if field_image and field_image.filename:
         try:
             image_data = await field_image.read()
-            _, public_url = await StorageService.upload_image(
-                file_data=image_data,
-                filename=field_image.filename,
-                user_id=current_user.id,
-                bucket_name=settings.STORAGE_BUCKET_FIELDS,
-            )
-            field.field_image_url = public_url
-            db.commit()
-            db.refresh(field)
+            if not image_data:
+                logger.warning("Field image upload skipped: file body was empty")
+            else:
+                _, public_url = await StorageService.upload_image(
+                    file_data=image_data,
+                    filename=field_image.filename,
+                    user_id=str(current_user.id),
+                    bucket_name=settings.STORAGE_BUCKET_FIELDS,
+                )
+                field.field_image_url = public_url
+                db.commit()
+                db.refresh(field)
         except Exception as e:
-            # Non-fatal: field is created, image upload failed
-            logger.warning(f"Field image upload failed (field still created): {str(e)}")
+            # Non-fatal: field still created, but surface the error so it is visible
+            logger.error(
+                f"Field image upload failed for field {field.id} "
+                f"(field still created): {str(e)}",
+                exc_info=True,
+            )
 
     response_data = FieldService.field_to_response(field)
     return FieldResponse(**response_data)

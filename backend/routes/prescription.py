@@ -9,14 +9,19 @@ This module provides REST API endpoints for:
 """
 
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
 from sqlalchemy.orm import Session
+from pydantic import BaseModel, Field
 
 from schemas.prescription import PrescriptionRequest, PrescriptionResponse
 from services.prescription_service import (
     generate_prescription,
     list_available_fertilizers,
+    FERTILIZER_RATES,
+    APPLICATION_TIMING,
+    SAFETY_NOTES,
 )
+from services.ml_engine import predict_deficiency
 from utils.database import get_db
 from utils.auth_middleware import get_current_user
 from models import User
@@ -27,6 +32,198 @@ logger = logging.getLogger(__name__)
 
 # Create router
 router = APIRouter(prefix="/api/v1/prescriptions", tags=["prescriptions"])
+
+
+# ── Inline calculator schemas ──────────────────────────────────────────────
+
+CROP_MULTIPLIERS: dict = {
+    "Wheat":   1.0,
+    "Rice":    1.1,
+    "Corn":    1.2,
+    "Maize":   1.2,
+    "Soybean": 0.9,
+    "Cotton":  1.0,
+    "Potato":  1.1,
+    "Tomato":  1.15,
+    "Sugarcane": 1.3,
+    "Other":   1.0,
+}
+
+UNIT_CONVERSIONS_TO_ACRES: dict = {
+    "acres":         1.0,
+    "hectares":      2.47105,
+    "square_meters": 0.000247105,
+}
+
+DEFICIENCY_NUTRIENT_MAP: dict = {
+    "Nitrogen Deficiency":   "Nitrogen",
+    "Potassium Deficiency":  "Potassium",
+    "Phosphorus Deficiency": "Phosphorus",
+    "Magnesium Deficiency":  "Magnesium",
+    "Iron Deficiency":       "Iron",
+    "Calcium Deficiency":    "Calcium",
+}
+
+
+class CalculateRequest(BaseModel):
+    deficiency: str = Field(..., description="Detected deficiency label (e.g. 'Nitrogen Deficiency')")
+    severity: str = Field("Moderate", description="Severity: Mild | Moderate | Severe")
+    crop_type: str = Field("Other", description="Crop type for application-rate multiplier")
+    area: float = Field(..., gt=0, description="Field area value")
+    unit: str = Field("acres", description="Area unit: acres | hectares | square_meters")
+
+
+class CalculateResponse(BaseModel):
+    deficiency: str
+    nutrient: str
+    severity: str
+    crop_type: str
+    area_acres: float
+    fertilizer_type: str
+    rate_per_acre: float
+    total_quantity_kg: float
+    estimated_cost_usd: float
+    application_timing: dict
+    safety_notes: list[str]
+    summary: str
+
+
+@router.post(
+    "/calculate",
+    response_model=CalculateResponse,
+    summary="Instant prescription calculator",
+    description=(
+        "Calculate exact fertilizer quantity from a deficiency label + area. "
+        "No field_id required — use directly after a leaf scan result."
+    ),
+)
+async def calculate_prescription(
+    body: CalculateRequest,
+    current_user: User = Depends(get_current_user),
+):
+    """
+    One-shot prescription calculator:
+    1. Map deficiency label → nutrient key
+    2. Look up base rate (kg/acre) for the nutrient + severity
+    3. Convert area to acres
+    4. Apply crop-type multiplier
+    5. Return total quantity + cost + application guidance
+    """
+    # Map deficiency label → nutrient key
+    nutrient = DEFICIENCY_NUTRIENT_MAP.get(body.deficiency)
+    if not nutrient:
+        # Accept bare nutrient names too (e.g. "Nitrogen")
+        nutrient = body.deficiency.replace(" Deficiency", "").strip()
+
+    # Validate severity
+    severity = body.severity.capitalize()
+    if severity not in ("Mild", "Moderate", "Severe"):
+        severity = "Moderate"
+
+    # Look up rate table
+    nutrient_rates = FERTILIZER_RATES.get(nutrient)
+    if not nutrient_rates:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"No rate data found for nutrient '{nutrient}'. "
+                   f"Supported: {list(FERTILIZER_RATES.keys())}",
+        )
+    rate_data = nutrient_rates[severity]
+
+    # Convert area to acres
+    unit_key = body.unit.lower().replace(" ", "_")
+    conversion = UNIT_CONVERSIONS_TO_ACRES.get(unit_key, 1.0)
+    area_acres = body.area * conversion
+
+    # Apply crop multiplier
+    crop_mult = CROP_MULTIPLIERS.get(body.crop_type, 1.0)
+    rate_per_acre = rate_data["rate_per_acre"] * crop_mult
+    total_kg = round(rate_per_acre * area_acres, 2)
+    cost = round(total_kg * rate_data["price_per_kg"], 2)
+
+    # Fetch timing
+    timing = APPLICATION_TIMING.get(nutrient, {
+        "stage": "As needed",
+        "timing": "Apply as soon as possible",
+        "notes": "Consult local agronomist for crop-specific guidance.",
+    })
+
+    # Human-readable summary
+    area_display = f"{body.area} {body.unit}"
+    summary = (
+        f"To treat {body.deficiency} ({severity.lower()} severity) across {area_display} "
+        f"of {body.crop_type}, apply {total_kg} kg of {rate_data['fertilizer_type']}."
+    )
+
+    logger.info(
+        f"✅ Prescription calculated: {nutrient} / {severity} / "
+        f"{area_acres:.2f} acres → {total_kg} kg (user: {current_user.id})"
+    )
+
+    return CalculateResponse(
+        deficiency=body.deficiency,
+        nutrient=nutrient,
+        severity=severity,
+        crop_type=body.crop_type,
+        area_acres=round(area_acres, 4),
+        fertilizer_type=rate_data["fertilizer_type"],
+        rate_per_acre=round(rate_per_acre, 2),
+        total_quantity_kg=total_kg,
+        estimated_cost_usd=cost,
+        application_timing=timing,
+        safety_notes=SAFETY_NOTES[:4],
+        summary=summary,
+    )
+
+
+@router.post(
+    "/diagnose",
+    summary="Diagnose leaf image (no field required)",
+    description=(
+        "Run ML deficiency detection on a leaf image without creating a scan record. "
+        "Returns deficiency label + confidence for use in the prescription calculator."
+    ),
+)
+async def diagnose_leaf(
+    image: UploadFile = File(..., description="Leaf image (JPEG/PNG)"),
+    current_user: User = Depends(get_current_user),
+):
+    """Run ML on uploaded image, return deficiency result without saving to DB."""
+    content_type = image.content_type or ""
+    if not content_type.startswith("image/"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Uploaded file must be an image (JPEG or PNG).",
+        )
+
+    image_data = await image.read()
+    if not image_data:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Image file is empty.",
+        )
+
+    try:
+        result = predict_deficiency(image_data)
+    except Exception as exc:
+        logger.error(f"ML prediction failed in /diagnose: {exc}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="ML prediction failed. Please try again.",
+        )
+
+    logger.info(
+        f"🔬 Diagnose: {result.get('class_name')} "
+        f"({result.get('confidence', 0)*100:.1f}%) (user: {current_user.id})"
+    )
+
+    return {
+        "deficiency": result.get("class_name", "Unknown"),
+        "confidence": round(result.get("confidence", 0) * 100, 1),
+        "is_healthy": result.get("is_healthy", False),
+        "severity": result.get("severity", "Moderate"),
+        "all_predictions": result.get("all_predictions", []),
+    }
 
 
 @router.get(

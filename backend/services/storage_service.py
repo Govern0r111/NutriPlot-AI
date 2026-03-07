@@ -17,7 +17,7 @@ from PIL import Image
 import logging
 
 from config import settings
-from utils.supabase_client import get_supabase
+from utils.supabase_client import get_supabase_admin
 from utils.retry import retry_storage_upload
 
 logger = logging.getLogger(__name__)
@@ -122,8 +122,8 @@ class StorageService:
         if bucket_name is None:
             bucket_name = settings.STORAGE_BUCKET_SCANS
 
-        # Get Supabase client
-        supabase = get_supabase()
+        # Use service-role client for server-side storage writes
+        supabase = get_supabase_admin()
 
         # Upload with retry logic
         last_error = None
@@ -134,21 +134,32 @@ class StorageService:
                     f"{file_path} to bucket '{bucket_name}'"
                 )
 
+                # Determine MIME type (avoid 'jpg' — use 'jpeg')
+                ext = StorageService._get_file_extension(filename)[1:]  # strip leading dot
+                mime_ext = "jpeg" if ext == "jpg" else ext
+
                 # Upload to Supabase Storage
                 response = supabase.storage.from_(bucket_name).upload(
                     path=file_path,
                     file=file_data,
                     file_options={
-                        "content-type": f"image/{StorageService._get_file_extension(filename)[1:]}",
+                        "content-type": f"image/{mime_ext}",
                         "cache-control": "3600",
-                        "upsert": "false",  # Don't overwrite existing files
+                        "upsert": "true",  # overwrite on retry so no orphaned files
                     },
                 )
+
+                # supabase-py 2.x returns a StorageApiResponse; check for embedded error
+                if hasattr(response, 'error') and response.error:
+                    raise Exception(f"Supabase storage error: {response.error}")
 
                 # Get public URL
                 public_url = supabase.storage.from_(bucket_name).get_public_url(
                     file_path
                 )
+
+                if not public_url:
+                    raise Exception("Storage returned empty public URL after upload")
 
                 logger.info(f"✅ Image uploaded successfully: {file_path}")
 
@@ -164,7 +175,7 @@ class StorageService:
 
         # All retries failed
         logger.error(
-            f"❌ Image upload failed after {StorageService.MAX_RETRIES} attempts"
+            f"❌ Image upload failed after {StorageService.MAX_RETRIES} attempts: {last_error}"
         )
         raise Exception(f"Failed to upload image: {str(last_error)}")
 
