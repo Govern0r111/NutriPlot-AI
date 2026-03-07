@@ -1,14 +1,21 @@
 @import "tailwindcss";
 
+/* ─────────────────────────────────────────────────────────────────────────────
+   Cyber Serif Design System — NutriPlot AI
+   Colors: #050505 bg · #10b981 emerald · #EBEBEB text
+   Typography: Newsreader (headlines) · Space Grotesk (labels) · Inter (body)
+───────────────────────────────────────────────────────────────────────────── */
+
 @layer base {
   :root {
+    /* ── Semantic tokens (used by existing dashboard/auth pages) ── */
     --background: 0 0% 100%;
     --foreground: 222.2 84% 4.9%;
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 142 76% 36%;
+    --primary: 160 84% 39%;
     --primary-foreground: 0 0% 100%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
@@ -20,37 +27,228 @@
     --destructive-foreground: 210 40% 98%;
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 142 76% 36%;
+    --ring: 160 84% 39%;
     --radius: 0.5rem;
+
+    /* ── Cyber Serif custom tokens ── */
+    --cs-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --cs-emerald: #10b981;
+    --cs-bg: #050505;
+    --cs-text: #EBEBEB;
+    --cs-muted: rgba(255, 255, 255, 0.4);
+    --cs-glass: rgba(255, 255, 255, 0.03);
+    --cs-border: rgba(255, 255, 255, 0.08);
   }
 }
 
+/* ── Glass Card ─────────────────────────────────────────────────────────── */
+.glass-card {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+/* ── Shimmer Border ──────────────────────────────────────────────────────── */
+.shimmer-card {
+  position: relative;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+
+.shimmer-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    #10b981 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  opacity: 0;
+  pointer-events: none;
+  animation: shimmer-sweep 4s linear infinite;
+  transition: opacity 0.4s var(--cs-ease);
+  z-index: 1;
+}
+
+.shimmer-card:hover::after {
+  opacity: 1;
+}
+
+@keyframes shimmer-sweep {
+  from { background-position:  200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+/* ── Spotlight Card ──────────────────────────────────────────────────────── */
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    600px circle at var(--mouse-x, -999px) var(--mouse-y, -999px),
+    rgba(16, 185, 129, 0.12),
+    transparent 40%
+  );
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s var(--cs-ease);
+}
+
+.spotlight-card:hover::before {
+  opacity: 1;
+}
+
+/* ── Morphing Background Blobs ───────────────────────────────────────────── */
+.cs-blob {
+  position: absolute;
+  width: 384px;
+  height: 384px;
+  background: rgba(16, 185, 129, 0.06);
+  filter: blur(80px);
+  pointer-events: none;
+}
+
+.cs-blob-1 {
+  top: -120px;
+  left: -120px;
+  animation: morph-blob 8s ease-in-out infinite alternate;
+}
+
+.cs-blob-2 {
+  bottom: -120px;
+  right: -120px;
+  animation: morph-blob 8s ease-in-out infinite alternate-reverse;
+  animation-delay: -4s;
+}
+
+@keyframes morph-blob {
+  0%   { border-radius: 40% 60% 70% 30% / 40% 50% 60% 50%; transform: translate(0,0) scale(1); }
+  50%  { border-radius: 60% 40% 30% 70% / 60% 40% 70% 30%; transform: translate(20px,-30px) scale(1.05); }
+  100% { border-radius: 40% 60% 60% 40% / 50% 60% 40% 60%; transform: translate(-10px,15px) scale(0.97); }
+}
+
+/* ── Pulsing Emerald Dot ─────────────────────────────────────────────────── */
+.cs-pulse-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #10b981;
+  flex-shrink: 0;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%       { opacity: 0.45; transform: scale(0.75); }
+}
+
+/* ── Nav Link (center-out underline) ─────────────────────────────────────── */
+.cs-nav-link {
+  position: relative;
+  text-decoration: none;
+  transition: color 0.4s var(--cs-ease);
+}
+
+.cs-nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  left: 50%;
+  width: 100%;
+  height: 1px;
+  background: #10b981;
+  transform: translateX(-50%) scaleX(0);
+  transform-origin: center;
+  transition: transform 0.4s var(--cs-ease);
+}
+
+.cs-nav-link:hover { color: #EBEBEB; }
+.cs-nav-link:hover::after { transform: translateX(-50%) scaleX(1); }
+
+/* ── Pill Button — Emerald pulse glow ───────────────────────────────────── */
+.cs-pill-emerald {
+  animation: pill-pulse 3s ease-in-out infinite;
+}
+
+@keyframes pill-pulse {
+  0%, 100% { box-shadow: 0 0  0   0   rgba(16,185,129,0.35); }
+  50%       { box-shadow: 0 0 20px 4px rgba(16,185,129,0.18); }
+}
+
+/* ── CTA gradient-shift text ─────────────────────────────────────────────── */
+.cs-gradient-text {
+  background: linear-gradient(
+    90deg,
+    #EBEBEB 0%,
+    #10b981 40%,
+    #EBEBEB 70%,
+    #EBEBEB 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: gradient-shift 5s linear infinite;
+}
+
+@keyframes gradient-shift {
+  from { background-position:  200% center; }
+  to   { background-position: -200% center; }
+}
+
+/* ── Pulsing glow behind CTA button ─────────────────────────────────────── */
+.cs-glow-pulse {
+  animation: glow-pulse 2.5s ease-in-out infinite;
+}
+
+@keyframes glow-pulse {
+  0%, 100% { opacity: 0.15; transform: scale(1.2); }
+  50%       { opacity: 0.28; transform: scale(1.5); }
+}
+
+/* ── Pulsing check circle ────────────────────────────────────────────────── */
+.cs-check-pulse {
+  animation: check-pulse 2.5s ease-in-out infinite;
+}
+
+@keyframes check-pulse {
+  0%, 100% { box-shadow: 0 0 0 0   rgba(16,185,129,0.4); }
+  50%       { box-shadow: 0 0 0 5px rgba(16,185,129,0);   }
+}
+
+/* ── Scroll-reveal bar (for data bars in hero cards) ─────────────────────── */
+.cs-data-bar {
+  animation: bar-fill 1.4s var(--cs-ease) both;
+}
+
+@keyframes bar-fill {
+  from { width: 0 !important; }
+}
+
+/* ── Legacy utilities (kept for existing pages) ─────────────────────────── */
 @layer utilities {
-  .animation-delay-2000 {
-    animation-delay: 2s;
-  }
-  .animation-delay-4000 {
-    animation-delay: 4s;
-  }
+  .animation-delay-2000 { animation-delay: 2s; }
+  .animation-delay-4000 { animation-delay: 4s; }
 }
 
 @layer components {
-  .animate-blob {
-    animation: blob 7s infinite;
-  }
+  .animate-blob { animation: blob 7s infinite; }
 }
 
 @keyframes blob {
-  0% {
-    transform: translate(0px, 0px) scale(1);
-  }
-  33% {
-    transform: translate(30px, -50px) scale(1.1);
-  }
-  66% {
-    transform: translate(-20px, 20px) scale(0.9);
-  }
-  100% {
-    transform: translate(0px, 0px) scale(1);
-  }
+  0%   { transform: translate(0px,   0px)  scale(1);   }
+  33%  { transform: translate(30px, -50px) scale(1.1); }
+  66%  { transform: translate(-20px, 20px) scale(0.9); }
+  100% { transform: translate(0px,   0px)  scale(1);   }
 }
