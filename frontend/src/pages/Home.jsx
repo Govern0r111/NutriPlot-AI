@@ -1,11 +1,12 @@
 ﻿// eslint-disable-next-line no-unused-vars -- motion used in JSX member expressions (<motion.div>)
 import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { ArrowRight, Camera, Map, BarChart2, Zap, Shield, Check, Leaf } from 'lucide-react';
 import { Scene3D } from '@/components/3d/Scene3D';
 import { BackgroundScene } from '@/components/3d/BackgroundScene';
 import { FeaturesScene } from '@/components/3d/FeaturesScene';
+import { useAuth } from '../context/AuthContext';
 
 const EASE = [0.16, 1, 0.3, 1];
 
@@ -49,12 +50,17 @@ function Label({ children, className = '', style = {} }) {
 â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
 const Home = () => {
   const [scrolled, setScrolled] = useState(false);
+  const { isAuthenticated, loading } = useAuth();
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 30);
     window.addEventListener('scroll', handler, { passive: true });
     return () => window.removeEventListener('scroll', handler);
   }, []);
+
+  if (!loading && isAuthenticated) {
+    return <Navigate to="/dashboard" replace />;
+  }
 
   return (
     <div
