@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useToast } from '../context/ToastContext';
 import { getFields, createField, deleteField } from '../services/fieldService';
 import FieldImageUpload from '../components/fields/FieldImageUpload';
@@ -14,6 +14,11 @@ const CROP_TYPES = ['Wheat', 'Rice', 'Corn', 'Soybean', 'Cotton', 'Sugarcane', '
 
 const Fields = () => {
   const { toast } = useToast();
+  const toastRef = useRef(toast);
+
+  useEffect(() => {
+    toastRef.current = toast;
+  }, [toast]);
 
   const [fields, setFields] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -39,12 +44,12 @@ const Fields = () => {
       setFields(response.fields || response.items || response.data || []);
     } catch (error) {
       console.error('Failed to fetch fields:', error);
-      toast.error('Failed to load fields. Please try again.');
+      toastRef.current.error('Failed to load fields. Please try again.');
       setFields([]);
     } finally {
       setLoading(false);
     }
-  }, [toast]);
+  }, []);
 
   useEffect(() => {
     void fetchFields();

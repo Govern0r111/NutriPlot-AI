@@ -1,6 +1,5 @@
 import { useState, useRef, useCallback } from 'react';
 import Sidebar from '../components/layout/Sidebar';
-
 import { diagnoseLeaf, calculatePrescription } from '../services/prescriptionService';
 import {
   Upload, Leaf, FlaskConical, CheckCircle2, AlertTriangle,
@@ -135,8 +134,8 @@ const Prescriptions = () => {
         <Sidebar />
       </div>
 
-      {/* Main */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowX: 'hidden' }}>
+        {/* Main */}
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowX: 'hidden' }}>
 
         {/* ── Page header ── */}
         <div style={{
