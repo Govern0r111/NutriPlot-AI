@@ -1,10 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useToast } from '../context/ToastContext';
 import { getFields, createField, deleteField } from '../services/fieldService';
 import FieldImageUpload from '../components/fields/FieldImageUpload';
 import FieldAnalysisPanel from '../components/fields/FieldAnalysisPanel';
 import Sidebar from '../components/layout/Sidebar';
-import BottomNav from '../components/layout/BottomNav';
+
 import ScanWizard from '../components/scans/ScanWizard';
 import PrescriptionPanel from '../components/PrescriptionPanel';
 import { Spinner } from '../components/ui/Spinner';
@@ -32,12 +32,7 @@ const Fields = () => {
   const [cropType, setCropType] = useState('');
   const [notes, setNotes] = useState('');
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    fetchFields();
-  }, []);
-
-  const fetchFields = async () => {
+  const fetchFields = useCallback(async () => {
     try {
       setLoading(true);
       const response = await getFields({ page: 1, page_size: 100 });
@@ -49,7 +44,11 @@ const Fields = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [toast]);
+
+  useEffect(() => {
+    void fetchFields();
+  }, [fetchFields]);
 
   const openModal = () => {
     setImageFile(null);
@@ -119,7 +118,7 @@ const Fields = () => {
       <Sidebar />
 
       <div className="flex-1 flex flex-col overflow-hidden">
-        <div className="flex-1 overflow-y-auto pb-20 lg:pb-0">
+        <div className="flex-1 overflow-y-auto">
           {loading ? (
             <div className="flex items-center justify-center h-full">
               <Spinner className="h-8 w-8 text-green-600" />
@@ -247,7 +246,7 @@ const Fields = () => {
           )}
         </div>
 
-        <BottomNav />
+
       </div>
 
       {/* Upload Modal */}
