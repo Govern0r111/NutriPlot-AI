@@ -4,12 +4,10 @@ import { useAuth } from '../context/AuthContext';
 import { getFields } from '../services/fieldService';
 import { getScans } from '../services/scanService';
 import Sidebar from '../components/layout/Sidebar';
-
 import {
   MapPin, Camera, Leaf, TrendingUp, Upload,
   Plus, ArrowRight, Activity, FileText,
 } from 'lucide-react';
-
 /* ── helpers ── */
 const getGreeting = () => {
   const h = new Date().getHours();
@@ -432,9 +430,7 @@ const Dashboard = () => {
 
             </div>
           )}
-
-        </div>
-
+  </div>
       </div>
     </div>
   );
