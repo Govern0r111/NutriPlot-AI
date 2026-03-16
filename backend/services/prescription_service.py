@@ -39,19 +39,19 @@ FERTILIZER_RATES = {
             "fertilizer_type": "Urea (46-0-0)",
             "rate_per_acre": 30.0,
             "nutrient_content": 0.46,  # 46% N
-            "price_per_kg": 0.50,
+            "price_per_kg": 6.00,  # ₹/kg (Indian market price)
         },
         "Moderate": {
             "fertilizer_type": "Urea (46-0-0)",
             "rate_per_acre": 50.0,
             "nutrient_content": 0.46,
-            "price_per_kg": 0.50,
+            "price_per_kg": 6.00,
         },
         "Severe": {
             "fertilizer_type": "Urea (46-0-0)",
             "rate_per_acre": 75.0,
             "nutrient_content": 0.46,
-            "price_per_kg": 0.50,
+            "price_per_kg": 6.00,
         },
     },
     "Phosphorus": {
@@ -59,19 +59,19 @@ FERTILIZER_RATES = {
             "fertilizer_type": "Triple Superphosphate (0-46-0)",
             "rate_per_acre": 25.0,
             "nutrient_content": 0.46,  # 46% P₂O₅
-            "price_per_kg": 0.65,
+            "price_per_kg": 28.00,  # ₹/kg
         },
         "Moderate": {
             "fertilizer_type": "Triple Superphosphate (0-46-0)",
             "rate_per_acre": 40.0,
             "nutrient_content": 0.46,
-            "price_per_kg": 0.65,
+            "price_per_kg": 28.00,
         },
         "Severe": {
             "fertilizer_type": "Triple Superphosphate (0-46-0)",
             "rate_per_acre": 60.0,
             "nutrient_content": 0.46,
-            "price_per_kg": 0.65,
+            "price_per_kg": 28.00,
         },
     },
     "Potassium": {
@@ -79,19 +79,19 @@ FERTILIZER_RATES = {
             "fertilizer_type": "Muriate of Potash (0-0-60)",
             "rate_per_acre": 25.0,
             "nutrient_content": 0.60,  # 60% K₂O
-            "price_per_kg": 0.55,
+            "price_per_kg": 22.00,  # ₹/kg
         },
         "Moderate": {
             "fertilizer_type": "Muriate of Potash (0-0-60)",
             "rate_per_acre": 45.0,
             "nutrient_content": 0.60,
-            "price_per_kg": 0.55,
+            "price_per_kg": 22.00,
         },
         "Severe": {
             "fertilizer_type": "Muriate of Potash (0-0-60)",
             "rate_per_acre": 65.0,
             "nutrient_content": 0.60,
-            "price_per_kg": 0.55,
+            "price_per_kg": 22.00,
         },
     },
     "Magnesium": {
@@ -99,19 +99,19 @@ FERTILIZER_RATES = {
             "fertilizer_type": "Magnesium Sulfate (Epsom Salt)",
             "rate_per_acre": 20.0,
             "nutrient_content": 0.10,  # 10% Mg
-            "price_per_kg": 0.40,
+            "price_per_kg": 35.00,  # ₹/kg
         },
         "Moderate": {
             "fertilizer_type": "Magnesium Sulfate (Epsom Salt)",
             "rate_per_acre": 35.0,
             "nutrient_content": 0.10,
-            "price_per_kg": 0.40,
+            "price_per_kg": 35.00,
         },
         "Severe": {
             "fertilizer_type": "Magnesium Sulfate (Epsom Salt)",
             "rate_per_acre": 50.0,
             "nutrient_content": 0.10,
-            "price_per_kg": 0.40,
+            "price_per_kg": 35.00,
         },
     },
     "Iron": {
@@ -119,19 +119,19 @@ FERTILIZER_RATES = {
             "fertilizer_type": "Iron Chelate (Fe-EDTA)",
             "rate_per_acre": 5.0,
             "nutrient_content": 0.13,  # 13% Fe
-            "price_per_kg": 2.50,
+            "price_per_kg": 210.00,  # ₹/kg
         },
         "Moderate": {
             "fertilizer_type": "Iron Chelate (Fe-EDTA)",
             "rate_per_acre": 10.0,
             "nutrient_content": 0.13,
-            "price_per_kg": 2.50,
+            "price_per_kg": 210.00,
         },
         "Severe": {
             "fertilizer_type": "Iron Chelate (Fe-EDTA)",
             "rate_per_acre": 15.0,
             "nutrient_content": 0.13,
-            "price_per_kg": 2.50,
+            "price_per_kg": 210.00,
         },
     },
     "Calcium": {
@@ -139,19 +139,19 @@ FERTILIZER_RATES = {
             "fertilizer_type": "Gypsum (Calcium Sulfate)",
             "rate_per_acre": 30.0,
             "nutrient_content": 0.23,  # 23% Ca
-            "price_per_kg": 0.35,
+            "price_per_kg": 6.00,  # ₹/kg
         },
         "Moderate": {
             "fertilizer_type": "Gypsum (Calcium Sulfate)",
             "rate_per_acre": 50.0,
             "nutrient_content": 0.23,
-            "price_per_kg": 0.35,
+            "price_per_kg": 6.00,
         },
         "Severe": {
             "fertilizer_type": "Gypsum (Calcium Sulfate)",
             "rate_per_acre": 75.0,
             "nutrient_content": 0.23,
-            "price_per_kg": 0.35,
+            "price_per_kg": 6.00,
         },
     },
 }

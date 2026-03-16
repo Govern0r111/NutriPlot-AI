@@ -135,7 +135,9 @@ class StorageService:
                 )
 
                 # Determine MIME type (avoid 'jpg' — use 'jpeg')
-                ext = StorageService._get_file_extension(filename)[1:]  # strip leading dot
+                ext = StorageService._get_file_extension(filename)[
+                    1:
+                ]  # strip leading dot
                 mime_ext = "jpeg" if ext == "jpg" else ext
 
                 # Upload to Supabase Storage
@@ -150,7 +152,7 @@ class StorageService:
                 )
 
                 # supabase-py 2.x returns a StorageApiResponse; check for embedded error
-                if hasattr(response, 'error') and response.error:
+                if hasattr(response, "error") and response.error:
                     raise Exception(f"Supabase storage error: {response.error}")
 
                 # Get public URL

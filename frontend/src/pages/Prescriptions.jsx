@@ -1,10 +1,9 @@
 import { useState, useRef, useCallback } from 'react';
 import Sidebar from '../components/layout/Sidebar';
-import BottomNav from '../components/layout/BottomNav';
 import { diagnoseLeaf, calculatePrescription } from '../services/prescriptionService';
 import {
   Upload, Leaf, FlaskConical, CheckCircle2, AlertTriangle,
-  ChevronRight, RotateCcw, DollarSign, Droplets, Clock,
+  ChevronRight, RotateCcw, IndianRupee, Droplets, Clock,
 } from 'lucide-react';
 
 /* ── helpers ──────────────────────────────────────────── */
@@ -135,8 +134,8 @@ const Prescriptions = () => {
         <Sidebar />
       </div>
 
-      {/* Main */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowX: 'hidden', paddingBottom: '5rem' }}>
+        {/* Main */}
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflowX: 'hidden' }}>
 
         {/* ── Page header ── */}
         <div style={{
@@ -540,10 +539,10 @@ const Prescriptions = () => {
                 {/* Cost */}
                 <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '14px', padding: '1rem 1.1rem' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
-                    <DollarSign size={14} color="rgba(235,235,235,0.35)" />
+                    <IndianRupee size={14} color="rgba(235,235,235,0.35)" />
                     <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.3)' }}>Est. cost</span>
                   </div>
-                  <p style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '1.6rem', color: '#EBEBEB', margin: 0 }}>${result.estimated_cost_usd}</p>
+                  <p style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '1.6rem', color: '#EBEBEB', margin: 0 }}>₹{result.estimated_cost_inr}</p>
                 </div>
                 {/* Rate */}
                 <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '14px', padding: '1rem 1.1rem' }}>
@@ -617,7 +616,7 @@ const Prescriptions = () => {
 
       {/* Mobile bottom nav */}
       <div className="lg:hidden">
-        <BottomNav />
+
       </div>
 
       <style>{`

@@ -268,7 +268,11 @@ export default function Debug() {
 
   // Auto-run on mount
   useEffect(() => {
-    runAll();
+    const timerId = window.setTimeout(() => {
+      void runAll();
+    }, 0);
+
+    return () => window.clearTimeout(timerId);
   }, []);
 
   return (

@@ -2,6 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../lib/supabaseClient';
 
+const AUTH_REDIRECT_BASE = (
+  import.meta.env.VITE_AUTH_REDIRECT_URL || window.location.origin
+).replace(/\/$/, '');
+
 const inputBase = {
   width: '100%',
   background: 'rgba(255,255,255,0.04)',
@@ -29,7 +33,7 @@ const ForgotPassword = () => {
 
     try {
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`,
+        redirectTo: `${AUTH_REDIRECT_BASE}/reset-password`,
       });
 
       if (error) throw error;

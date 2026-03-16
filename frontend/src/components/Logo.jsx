@@ -1,5 +1,5 @@
 import logoMark from '../assets/favicon.jpeg';
-import logoBanner from '../assets/logo.jpeg';
+import logoBanner from '../assets/bitmap.png';
 
 /**
  * NutriPlot AI – Logo Component

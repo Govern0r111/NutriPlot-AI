@@ -333,7 +333,11 @@ class ScanService:
             "notes": scan.notes,
             "created_at": scan.created_at.isoformat() if scan.created_at else None,
             # Computed from deficiency — works for all scans including historical ones
-            "recommendation": get_recommendation(scan.deficiency_detected) if scan.deficiency_detected else None,
+            "recommendation": (
+                get_recommendation(scan.deficiency_detected)
+                if scan.deficiency_detected
+                else None
+            ),
         }
 
         # Include field details if requested
