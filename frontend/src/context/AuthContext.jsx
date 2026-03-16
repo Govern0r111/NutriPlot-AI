@@ -74,7 +74,7 @@ export const AuthProvider = ({ children }) => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${AUTH_REDIRECT_BASE}/dashboard`,
+        redirectTo: AUTH_REDIRECT_BASE,
         queryParams: {
           access_type: 'offline',
           prompt: 'consent',
@@ -90,7 +90,7 @@ export const AuthProvider = ({ children }) => {
       email,
       password,
       options: {
-        emailRedirectTo: `${AUTH_REDIRECT_BASE}/dashboard`,
+        emailRedirectTo: AUTH_REDIRECT_BASE,
       },
     });
 
