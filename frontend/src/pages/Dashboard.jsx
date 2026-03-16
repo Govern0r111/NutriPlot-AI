@@ -4,12 +4,10 @@ import { useAuth } from '../context/AuthContext';
 import { getFields } from '../services/fieldService';
 import { getScans } from '../services/scanService';
 import Sidebar from '../components/layout/Sidebar';
-import BottomNav from '../components/layout/BottomNav';
 import {
   MapPin, Camera, Leaf, TrendingUp, Upload,
   Plus, ArrowRight, Activity, FileText,
 } from 'lucide-react';
-
 /* ── helpers ── */
 const getGreeting = () => {
   const h = new Date().getHours();
@@ -28,7 +26,10 @@ const getBadge = (scan) => {
 };
 
 /* ── Stat card ── */
-const StatCard = ({ icon: Icon, label, value, sub, iconBg, iconColor, onClick }) => (
+const StatCard = ({ icon, label, value, sub, iconBg, iconColor, onClick }) => {
+  const IconComponent = icon;
+
+  return (
   <button
     onClick={onClick}
     style={{
@@ -55,7 +56,7 @@ const StatCard = ({ icon: Icon, label, value, sub, iconBg, iconColor, onClick })
         width: '34px', height: '34px', borderRadius: '9px',
         background: iconBg, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
       }}>
-        <Icon size={15} color={iconColor} />
+        <IconComponent size={15} color={iconColor} />
       </div>
       <span style={{
         fontFamily: "'Space Grotesk', sans-serif",
@@ -73,10 +74,14 @@ const StatCard = ({ icon: Icon, label, value, sub, iconBg, iconColor, onClick })
       </p>
     )}
   </button>
-);
+  );
+};
 
 /* ── Action card ── */
-const ActionCard = ({ icon: Icon, label, sub, iconBg, iconColor, onClick }) => (
+const ActionCard = ({ icon, label, sub, iconBg, iconColor, onClick }) => {
+  const IconComponent = icon;
+
+  return (
   <button
     onClick={onClick}
     style={{
@@ -102,14 +107,15 @@ const ActionCard = ({ icon: Icon, label, sub, iconBg, iconColor, onClick }) => (
       background: iconBg, flexShrink: 0,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
     }}>
-      <Icon size={16} color={iconColor} />
+      <IconComponent size={16} color={iconColor} />
     </div>
     <div style={{ minWidth: 0 }}>
       <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.825rem', fontWeight: 500, color: '#EBEBEB', margin: '0 0 0.1rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{label}</p>
       <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.7rem', color: 'rgba(235,235,235,0.35)', margin: 0 }}>{sub}</p>
     </div>
   </button>
-);
+  );
+};
 
 /* ── Main component ── */
 const Dashboard = () => {
@@ -146,7 +152,7 @@ const Dashboard = () => {
     recentScans.length > 0
       ? Math.round((healthyCount / recentScans.length) * 100)
       : null;
-  const username = user?.email?.split('@')[0] || 'Farmer';
+  const username = user?.user_metadata?.display_name || user?.email?.split('@')[0] || 'Farmer';
 
   return (
     <div style={{ display: 'flex', height: '100vh', background: '#050505', overflow: 'hidden', fontFamily: 'Inter, sans-serif' }}>
@@ -168,7 +174,7 @@ const Dashboard = () => {
               </span>
             </div>
           ) : (
-            <div style={{ maxWidth: '880px', margin: '0 auto', padding: '2rem 1.5rem' }}>
+            <div className="pt-16 lg:pt-8" style={{ maxWidth: '880px', margin: '0 auto', paddingLeft: '1.5rem', paddingRight: '1.5rem', paddingBottom: '2rem' }}>
 
               {/* ── Header ── */}
               <div style={{ marginBottom: '2rem' }}>
@@ -424,9 +430,7 @@ const Dashboard = () => {
 
             </div>
           )}
-
-        </div>
-        <BottomNav />
+  </div>
       </div>
     </div>
   );

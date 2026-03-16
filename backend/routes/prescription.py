@@ -37,40 +37,46 @@ router = APIRouter(prefix="/api/v1/prescriptions", tags=["prescriptions"])
 # ── Inline calculator schemas ──────────────────────────────────────────────
 
 CROP_MULTIPLIERS: dict = {
-    "Wheat":   1.0,
-    "Rice":    1.1,
-    "Corn":    1.2,
-    "Maize":   1.2,
+    "Wheat": 1.0,
+    "Rice": 1.1,
+    "Corn": 1.2,
+    "Maize": 1.2,
     "Soybean": 0.9,
-    "Cotton":  1.0,
-    "Potato":  1.1,
-    "Tomato":  1.15,
+    "Cotton": 1.0,
+    "Potato": 1.1,
+    "Tomato": 1.15,
     "Sugarcane": 1.3,
-    "Other":   1.0,
+    "Other": 1.0,
 }
 
 UNIT_CONVERSIONS_TO_ACRES: dict = {
-    "acres":         1.0,
-    "hectares":      2.47105,
+    "acres": 1.0,
+    "hectares": 2.47105,
     "square_meters": 0.000247105,
 }
 
 DEFICIENCY_NUTRIENT_MAP: dict = {
-    "Nitrogen Deficiency":   "Nitrogen",
-    "Potassium Deficiency":  "Potassium",
+    "Nitrogen Deficiency": "Nitrogen",
+    "Potassium Deficiency": "Potassium",
     "Phosphorus Deficiency": "Phosphorus",
-    "Magnesium Deficiency":  "Magnesium",
-    "Iron Deficiency":       "Iron",
-    "Calcium Deficiency":    "Calcium",
+    "Magnesium Deficiency": "Magnesium",
+    "Iron Deficiency": "Iron",
+    "Calcium Deficiency": "Calcium",
 }
 
 
 class CalculateRequest(BaseModel):
-    deficiency: str = Field(..., description="Detected deficiency label (e.g. 'Nitrogen Deficiency')")
+    deficiency: str = Field(
+        ..., description="Detected deficiency label (e.g. 'Nitrogen Deficiency')"
+    )
     severity: str = Field("Moderate", description="Severity: Mild | Moderate | Severe")
-    crop_type: str = Field("Other", description="Crop type for application-rate multiplier")
+    crop_type: str = Field(
+        "Other", description="Crop type for application-rate multiplier"
+    )
     area: float = Field(..., gt=0, description="Field area value")
-    unit: str = Field("acres", description="Area unit: acres | hectares | square_meters")
+    unit: str = Field(
+        "acres", description="Area unit: acres | hectares | square_meters"
+    )
 
 
 class CalculateResponse(BaseModel):
@@ -82,7 +88,7 @@ class CalculateResponse(BaseModel):
     fertilizer_type: str
     rate_per_acre: float
     total_quantity_kg: float
-    estimated_cost_usd: float
+    estimated_cost_inr: float
     application_timing: dict
     safety_notes: list[str]
     summary: str
@@ -126,7 +132,7 @@ async def calculate_prescription(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"No rate data found for nutrient '{nutrient}'. "
-                   f"Supported: {list(FERTILIZER_RATES.keys())}",
+            f"Supported: {list(FERTILIZER_RATES.keys())}",
         )
     rate_data = nutrient_rates[severity]
 
@@ -142,11 +148,14 @@ async def calculate_prescription(
     cost = round(total_kg * rate_data["price_per_kg"], 2)
 
     # Fetch timing
-    timing = APPLICATION_TIMING.get(nutrient, {
-        "stage": "As needed",
-        "timing": "Apply as soon as possible",
-        "notes": "Consult local agronomist for crop-specific guidance.",
-    })
+    timing = APPLICATION_TIMING.get(
+        nutrient,
+        {
+            "stage": "As needed",
+            "timing": "Apply as soon as possible",
+            "notes": "Consult local agronomist for crop-specific guidance.",
+        },
+    )
 
     # Human-readable summary
     area_display = f"{body.area} {body.unit}"
@@ -169,7 +178,7 @@ async def calculate_prescription(
         fertilizer_type=rate_data["fertilizer_type"],
         rate_per_acre=round(rate_per_acre, 2),
         total_quantity_kg=total_kg,
-        estimated_cost_usd=cost,
+        estimated_cost_inr=cost,
         application_timing=timing,
         safety_notes=SAFETY_NOTES[:4],
         summary=summary,
@@ -212,17 +221,29 @@ async def diagnose_leaf(
             detail="ML prediction failed. Please try again.",
         )
 
+    class_name = result.get("deficiency", "Unknown")
+    confidence = result.get("confidence", 0)  # already 0-1 float
+    is_healthy = class_name.lower() == "healthy"
+
+    # Derive severity from confidence level
+    conf_pct = confidence * 100
+    if conf_pct >= 85:
+        severity = "Severe"
+    elif conf_pct >= 60:
+        severity = "Moderate"
+    else:
+        severity = "Mild"
+
     logger.info(
-        f"🔬 Diagnose: {result.get('class_name')} "
-        f"({result.get('confidence', 0)*100:.1f}%) (user: {current_user.id})"
+        f"🔬 Diagnose: {class_name} " f"({conf_pct:.1f}%) (user: {current_user.id})"
     )
 
     return {
-        "deficiency": result.get("class_name", "Unknown"),
-        "confidence": round(result.get("confidence", 0) * 100, 1),
-        "is_healthy": result.get("is_healthy", False),
-        "severity": result.get("severity", "Moderate"),
-        "all_predictions": result.get("all_predictions", []),
+        "deficiency": class_name,
+        "confidence": round(conf_pct, 1),
+        "is_healthy": is_healthy,
+        "severity": severity,
+        "all_predictions": result.get("all_predictions", {}),
     }
 
 
@@ -300,10 +321,10 @@ async def get_field_prescription(
           "nutrient": "Nitrogen",
           "application_rate_per_acre": 50.0,
           "total_quantity_kg": 1275.0,
-          "estimated_cost_usd": 637.50
+          "estimated_cost_inr": 7650.0
         }
       ],
-      "total_estimated_cost": 637.50
+      "total_estimated_cost": 7650.0
     }
     ```
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Map, AlertCircle, Microscope, RefreshCw, Droplet, ScanLine } from 'lucide-react';
 import { getPrescription } from '../../services/prescriptionService';
 import { Spinner } from '../ui/Spinner';
@@ -158,19 +158,11 @@ const FieldAnalysisPanel = ({ field, isOpen, onClose, onScanNow }) => {
   const canvasRef    = useRef(null);
   const containerRef = useRef(null);
 
-  /* Fetch prescription when panel opens */
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (isOpen && field?.id) {
-      setPrescription(null);
-      setZones([]);
-      setError(null);
-      setNoScans(false);
-      load();
+  const load = useCallback(async () => {
+    if (!field?.id) {
+      return;
     }
-  }, [isOpen, field?.id]);
 
-  const load = async () => {
     setLoading(true);
     try {
       const data = await getPrescription(field.id);
@@ -191,7 +183,18 @@ const FieldAnalysisPanel = ({ field, isOpen, onClose, onScanNow }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [field?.id]);
+
+  /* Fetch prescription when panel opens */
+  useEffect(() => {
+    if (isOpen && field?.id) {
+      setPrescription(null);
+      setZones([]);
+      setError(null);
+      setNoScans(false);
+      void load();
+    }
+  }, [isOpen, field?.id, load]);
 
   /* Sync canvas size + redraw whenever zones change */
   useSyncCanvas(canvasRef, containerRef, zones);

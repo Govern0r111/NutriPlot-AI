@@ -138,7 +138,9 @@ async def create_scan(
 
                 target_field = (
                     db.query(Field)
-                    .filter(and_(Field.id == field_id, Field.user_id == current_user.id))
+                    .filter(
+                        and_(Field.id == field_id, Field.user_id == current_user.id)
+                    )
                     .first()
                 )
                 if target_field:
