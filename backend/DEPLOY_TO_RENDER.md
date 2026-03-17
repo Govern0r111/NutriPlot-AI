@@ -131,6 +131,7 @@ SUPABASE_SERVICE_KEY = your-service-role-key-here
 
 # CORS (IMPORTANT: Add your Render URL after deployment)
 CORS_ORIGINS = http://localhost:5173,http://localhost:5174,https://your-frontend.vercel.app
+CORS_ORIGIN_REGEX = ^https://([a-zA-Z0-9-]+\.)*vercel\.app$
 
 # App Config
 APP_NAME = NutriPlot AI API
@@ -157,6 +158,7 @@ ALLOWED_EXTENSIONS = .jpg,.jpeg,.png,.webp
 - Set `DEBUG = False` for production!
 - Ensure `ml/models/nutriplot_model_v1.h5` exists in the repository (tracked in Git LFS)
 - Set Render **Health Check Path** to `/api/v1/health`
+- Ensure your real frontend origin is in `CORS_ORIGINS` (or use `CORS_ORIGIN_REGEX` for Vercel previews)
 
 ### 3.1 Render Health Check Path
 

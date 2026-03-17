@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     # Comma-separated list of allowed origins from environment
     # e.g., "http://localhost:5173,http://localhost:3000,https://nutriplot.com"
     CORS_ORIGINS: str = ""
+    CORS_ORIGIN_REGEX: str = r"^https://([a-zA-Z0-9-]+\.)*vercel\.app$"
     
     @property
     def cors_origins_list(self) -> List[str]:
@@ -56,6 +57,12 @@ class Settings(BaseSettings):
         
         # Otherwise use defaults
         return default_origins
+
+    @property
+    def cors_origin_regex(self) -> str | None:
+        """Optional regex for dynamic frontend hosts (e.g., Vercel preview URLs)."""
+        value = (self.CORS_ORIGIN_REGEX or "").strip()
+        return value or None
     
     # Application Configuration
     APP_NAME: str = "NutriPlot AI API"

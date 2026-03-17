@@ -315,6 +315,8 @@ app.add_middleware(
     CORSMiddleware,
     # Allow only configured frontend origins (from .env)
     allow_origins=settings.cors_origins_list,
+    # Optional regex support for dynamic hosts (e.g. Vercel preview URLs)
+    allow_origin_regex=settings.cors_origin_regex,
     
     # Allow credentials (cookies, authorization headers)
     allow_credentials=True,
