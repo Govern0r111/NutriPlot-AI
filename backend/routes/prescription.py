@@ -8,6 +8,7 @@ This module provides REST API endpoints for:
 - Cost estimation
 """
 
+from pathlib import Path
 from typing import Optional
 from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
 from sqlalchemy.orm import Session
@@ -21,7 +22,12 @@ from services.prescription_service import (
     APPLICATION_TIMING,
     SAFETY_NOTES,
 )
-from services.ml_engine import predict_deficiency
+from services.ml_engine import (
+    InferenceError,
+    ModelNotLoadedError,
+    ImageProcessingError,
+    predict_deficiency,
+)
 from utils.database import get_db
 from utils.auth_middleware import get_current_user
 from models import User
@@ -199,10 +205,15 @@ async def diagnose_leaf(
 ):
     """Run ML on uploaded image, return deficiency result without saving to DB."""
     content_type = image.content_type or ""
-    if not content_type.startswith("image/"):
+    file_extension = Path(image.filename or "").suffix.lower()
+    allowed_extensions = {".jpg", ".jpeg", ".png", ".webp"}
+    is_image_content_type = content_type.startswith("image/")
+    is_allowed_extension = file_extension in allowed_extensions
+
+    if not is_image_content_type and not is_allowed_extension:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Uploaded file must be an image (JPEG or PNG).",
+            detail="Uploaded file must be an image (JPEG, PNG, or WEBP).",
         )
 
     image_data = await image.read()
@@ -214,11 +225,29 @@ async def diagnose_leaf(
 
     try:
         result = predict_deficiency(image_data)
+    except ImageProcessingError as exc:
+        logger.warning(f"Invalid image in /diagnose: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Unable to process image. Please upload a clear JPG/PNG/WEBP leaf photo.",
+        )
+    except ModelNotLoadedError as exc:
+        logger.error(f"ML model unavailable in /diagnose: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Diagnosis service is temporarily unavailable. Please try again shortly.",
+        )
+    except InferenceError as exc:
+        logger.error(f"ML inference failed in /diagnose: {exc}", exc_info=True)
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail="ML inference failed. Please try a different image.",
+        )
     except Exception as exc:
         logger.error(f"ML prediction failed in /diagnose: {exc}", exc_info=True)
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="ML prediction failed. Please try again.",
+            detail="Diagnosis failed due to a server error. Please try again.",
         )
 
     class_name = result.get("deficiency", "Unknown")
