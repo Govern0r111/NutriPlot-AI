@@ -5,6 +5,7 @@ Manages environment variables and application settings
 from pydantic_settings import BaseSettings
 from typing import List
 import os
+from pathlib import Path
 
 # Always resolve .env relative to the project root (one level above this file)
 _ROOT_ENV_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
@@ -67,8 +68,36 @@ class Settings(BaseSettings):
     
     # ML Model Configuration
     MODEL_PATH: str = "../ml/models/nutriplot_model_v1.h5"
+    ML_MODEL_PATH: str = ""  # Optional alias for MODEL_PATH (kept for backward compatibility)
     MODEL_VERSION: str = "v1.0"
     CONFIDENCE_THRESHOLD: float = 0.7
+    REQUIRE_REAL_MODEL: bool = False  # If True, do not allow placeholder model fallback
+
+    @property
+    def resolved_model_path(self) -> str:
+        """Resolve model path robustly across local and Render working directories."""
+        configured_path = (self.ML_MODEL_PATH or self.MODEL_PATH or "").strip()
+        if not configured_path:
+            configured_path = "../ml/models/nutriplot_model_v1.h5"
+
+        path = Path(configured_path)
+        if path.is_absolute():
+            return str(path)
+
+        backend_dir = Path(__file__).resolve().parent
+        repo_root = backend_dir.parent
+
+        candidates = [
+            Path.cwd() / path,
+            backend_dir / path,
+            repo_root / path,
+        ]
+
+        for candidate in candidates:
+            if candidate.exists():
+                return str(candidate.resolve())
+
+        return str((Path.cwd() / path).resolve())
     
     # File Upload Configuration
     MAX_UPLOAD_SIZE: int = 10 * 1024 * 1024  # 10MB
