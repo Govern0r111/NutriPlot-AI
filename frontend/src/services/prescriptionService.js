@@ -46,9 +46,7 @@ export const getPrescriptionReport = async (fieldId) => {
 export const diagnoseLeaf = async (imageFile) => {
   const formData = new FormData();
   formData.append('image', imageFile);
-  const response = await api.post('/prescriptions/diagnose', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  });
+  const response = await api.post('/prescriptions/diagnose', formData);
   return response.data;
 };
 

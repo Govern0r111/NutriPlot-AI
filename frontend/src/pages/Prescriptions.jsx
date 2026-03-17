@@ -74,7 +74,12 @@ const Prescriptions = () => {
       setDiagnosis(data);
       if (!data.is_healthy) setStep(2);
     } catch (err) {
-      setDiagError(err?.response?.data?.detail || 'Diagnosis failed. Please try again.');
+      const responseDetail = err?.response?.data?.detail;
+      const responseStatus = err?.response?.status;
+      const fallbackMessage = responseStatus
+        ? `Diagnosis failed (HTTP ${responseStatus}). Please try again.`
+        : (err?.message || 'Diagnosis failed. Please check your connection and try again.');
+      setDiagError(responseDetail || fallbackMessage);
     } finally {
       setDiagnosing(false);
     }
