@@ -64,6 +64,10 @@ async def lifespan(app: FastAPI):
         logger.info(f"   - Classes: {model_info.get('num_classes', 0)}")
         logger.info(f"   - Confidence threshold: {model_info.get('confidence_threshold', 0)}")
     else:
+        require_real_model = settings.REQUIRE_REAL_MODEL or (not settings.DEBUG)
+        if require_real_model:
+            logger.error("❌ ML model failed to load and real model is required. Aborting startup.")
+            raise RuntimeError("ML model failed to load in production mode")
         logger.warning("⚠️  ML model failed to load - predictions will not work")
     
     # Initialize database tables (when models are ready)

@@ -180,14 +180,26 @@ CORS_ORIGINS=http://localhost:3000,https://nutriplot.ai
 
 ### ML Model Configuration
 
-#### `ML_MODEL_PATH`
+#### `MODEL_PATH`
 Path to TensorFlow model file.
 
-**Default:** `./models/nutrient_deficiency_model.h5`
+**Default:** `../ml/models/nutriplot_model_v1.h5`
 
-**Example:**
+**Recommended (Render with rootDir=backend):**
 ```bash
-ML_MODEL_PATH=/app/models/production_model_v2.h5
+MODEL_PATH=../ml/models/nutriplot_model_v1.h5
+```
+
+#### `ML_MODEL_PATH` *(optional alias)*
+Backward-compatible alias for `MODEL_PATH`. If both are provided, `ML_MODEL_PATH` takes precedence.
+
+#### `REQUIRE_REAL_MODEL`
+If `true`, startup fails when model file is missing (prevents random placeholder predictions in production).
+
+**Default:** `false` (but production behavior should set this to `true`)
+
+```bash
+REQUIRE_REAL_MODEL=true
 ```
 
 #### `ML_CONFIDENCE_THRESHOLD`

@@ -141,7 +141,8 @@ STORAGE_BUCKET_SCANS = leaf-scans
 STORAGE_BUCKET_THUMBNAILS = leaf-thumbnails
 
 # ML Model
-MODEL_PATH = ./models/nutriplot_model.h5
+MODEL_PATH = ../ml/models/nutriplot_model_v1.h5
+REQUIRE_REAL_MODEL = true
 MODEL_VERSION = 1.0.0
 CONFIDENCE_THRESHOLD = 0.7
 
@@ -154,6 +155,18 @@ ALLOWED_EXTENSIONS = .jpg,.jpeg,.png,.webp
 - Get `DATABASE_URL` password from Supabase: Settings → Database → Password
 - Get `SUPABASE_SERVICE_KEY` from Supabase: Settings → API → service_role key
 - Set `DEBUG = False` for production!
+- Ensure `ml/models/nutriplot_model_v1.h5` exists in the repository (tracked in Git LFS)
+- Set Render **Health Check Path** to `/api/v1/health`
+
+### 3.1 Render Health Check Path
+
+In Render dashboard for your web service:
+1. Go to **Settings**
+2. Find **Health Check Path**
+3. Set it to: `/api/v1/health`
+4. Save changes
+
+This avoids noisy `HEAD /` 405 logs and checks real API readiness.
 
 ---
 

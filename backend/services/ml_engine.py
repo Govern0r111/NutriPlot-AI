@@ -97,7 +97,8 @@ class MLEngine:
         self.model = None
         self.model_loaded = False
         self.model_version = settings.MODEL_VERSION
-        self.model_path = settings.MODEL_PATH
+        self.model_path = settings.resolved_model_path
+        self.require_real_model = settings.REQUIRE_REAL_MODEL or (not settings.DEBUG)
         self.model_checksum = None  # Phase 16.3
         self.prediction_count = 0  # Phase 16.2: Track prediction count
         self.total_inference_time = 0.0  # Phase 16.2: Track total inference time
@@ -143,6 +144,14 @@ class MLEngine:
             model_file = Path(self.model_path)
             
             if not model_file.exists():
+                if self.require_real_model:
+                    logger.error(
+                        f"❌ Model file not found: {self.model_path}\n"
+                        "   REQUIRE_REAL_MODEL is enabled (or DEBUG=False), so startup is blocked.\n"
+                        "   Ship the real .h5 model and set MODEL_PATH/ML_MODEL_PATH correctly."
+                    )
+                    return False
+
                 logger.warning(
                     f"⚠️  Model file not found: {self.model_path}\n"
                     "   Creating placeholder model for development.\n"
@@ -264,7 +273,7 @@ class MLEngine:
         
         logger.info("✅ Placeholder model created (using MobileNetV2 + random weights)")
         logger.warning("   ⚠️  This is NOT a trained model - predictions will be random!")
-        logger.warning("   ⚠️  Train a proper model and save to: {self.model_path}")
+        logger.warning(f"   ⚠️  Train a proper model and save to: {self.model_path}")
     
     def preprocess_image(self, image_data: bytes) -> np.ndarray:
         """
