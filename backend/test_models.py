@@ -106,7 +106,6 @@ def test_field_model(user_id):
                 user_id=user_id,
                 name="Test Field - North Plot",
                 crop_type="Corn",
-                soil_type="Clay Loam",
                 description="Test agricultural field",
                 boundary=geom,
             )

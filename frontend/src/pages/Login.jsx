@@ -41,7 +41,7 @@ const Login = () => {
     setLoading(true);
     try {
       await login(email, password);
-      navigate('/dashboard', { replace: true });
+      navigate('/prescriptions', { replace: true });
     } catch (err) {
       setError(err.message || err.response?.data?.detail || 'Failed to login. Please try again.');
     } finally {
