@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { X, Map, AlertCircle, Microscope, RefreshCw, Droplet, ScanLine } from 'lucide-react';
 import { getPrescription } from '../../services/prescriptionService';
 import { Spinner } from '../ui/Spinner';
@@ -158,18 +158,11 @@ const FieldAnalysisPanel = ({ field, isOpen, onClose, onScanNow }) => {
   const canvasRef    = useRef(null);
   const containerRef = useRef(null);
 
-  /* Fetch prescription when panel opens */
-  useEffect(() => {
-    if (isOpen && field?.id) {
-      setPrescription(null);
-      setZones([]);
-      setError(null);
-      setNoScans(false);
-      load();
+  const load = useCallback(async () => {
+    if (!field?.id) {
+      return;
     }
-  }, [isOpen, field?.id]);
 
-  const load = async () => {
     setLoading(true);
     try {
       const data = await getPrescription(field.id);
@@ -190,7 +183,18 @@ const FieldAnalysisPanel = ({ field, isOpen, onClose, onScanNow }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [field?.id]);
+
+  /* Fetch prescription when panel opens */
+  useEffect(() => {
+    if (isOpen && field?.id) {
+      setPrescription(null);
+      setZones([]);
+      setError(null);
+      setNoScans(false);
+      void load();
+    }
+  }, [isOpen, field?.id, load]);
 
   /* Sync canvas size + redraw whenever zones change */
   useSyncCanvas(canvasRef, containerRef, zones);
@@ -282,8 +286,7 @@ const FieldAnalysisPanel = ({ field, isOpen, onClose, onScanNow }) => {
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-amber-900">No scan data yet</p>
                     <p className="text-xs text-amber-700 mt-0.5 leading-snug">
-                      Go to a zone in your field, take a close-up leaf photo, and submit it as a scan.
-                      Each scan runs through the AI model and fills in one zone of this map.
+                      The grid shows suggested scan locations. Scan a leaf from each zone to reveal its health status.
                     </p>
                     {onScanNow && (
                       <button

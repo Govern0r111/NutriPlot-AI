@@ -26,6 +26,9 @@ class FieldBase(BaseModel):
     crop_type: Optional[str] = Field(
         None, max_length=100, description="Type of crop planted"
     )
+    soil_type: Optional[str] = Field(
+        None, max_length=100, description="Soil classification"
+    )
     description: Optional[str] = Field(
         None, max_length=1000, description="Field description"
     )
@@ -116,6 +119,7 @@ class FieldCreate(FieldBase):
             "example": {
                 "name": "North Field",
                 "crop_type": "Corn",
+                "soil_type": "Clay Loam",
                 "description": "Main production field",
                 "coordinates": [
                     [-122.084, 37.422],
@@ -137,6 +141,7 @@ class FieldUpdate(BaseModel):
 
     name: Optional[str] = Field(None, min_length=1, max_length=255)
     crop_type: Optional[str] = Field(None, max_length=100)
+    soil_type: Optional[str] = Field(None, max_length=100)
     description: Optional[str] = Field(None, max_length=1000)
     notes: Optional[str] = Field(None, max_length=2000)
     coordinates: Optional[List[List[float]]] = Field(
@@ -203,6 +208,7 @@ class FieldResponse(FieldBase):
                 "user_id": "660e8400-e29b-41d4-a716-446655440000",
                 "name": "North Field",
                 "crop_type": "Corn",
+                "soil_type": "Clay Loam",
                 "description": "Main production field",
                 "area_acres": 25.5,
                 "area_hectares": 10.32,

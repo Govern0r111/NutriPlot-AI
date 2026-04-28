@@ -72,6 +72,7 @@ router = APIRouter(prefix="/api/v1/fields", tags=["fields"])
 async def create_field(
     name: str = Form(..., description="Field name"),
     crop_type: Optional[str] = Form(None, description="Type of crop planted"),
+    soil_type: Optional[str] = Form(None, description="Soil classification"),
     description: Optional[str] = Form(None, description="Field description"),
     notes: Optional[str] = Form(None, description="Additional notes"),
     coordinates: Optional[str] = Form(
@@ -89,7 +90,7 @@ async def create_field(
     - **name**: Field name (required)
     - **coordinates**: JSON string – array of [lng, lat] pairs (optional)
     - **field_image**: Image file showing the field (optional)
-    - Other metadata fields: crop_type, description, notes
+    - Other metadata fields: crop_type, soil_type, description, notes
     """
     # Parse optional coordinates JSON string
     coords_list = None
@@ -111,6 +112,7 @@ async def create_field(
                 if crop_type and crop_type.strip()
                 else None
             ),
+            soil_type=sanitize_string(soil_type, max_length=50) if soil_type else None,
             description=description,
             notes=notes,
             coordinates=coords_list,
@@ -225,7 +227,7 @@ async def get_field(
     - **field_id**: UUID of the field
 
     Returns complete field data including:
-    - Field metadata (name, crop type)
+    - Field metadata (name, crop, soil type)
     - GeoJSON boundary
     - Calculated area (acres and hectares)
     - Center point coordinates
@@ -268,6 +270,7 @@ async def update_field(
 
     - **name**: Update field name
     - **crop_type**: Update crop type
+    - **soil_type**: Update soil type
     - **coordinates**: Update boundary (will recalculate area)
     - **description**: Update description
     - **notes**: Update notes
