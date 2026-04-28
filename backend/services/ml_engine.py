@@ -27,8 +27,6 @@ try:
     from tensorflow import keras
     from tensorflow.keras.applications.mobilenet_v2 import (
         preprocess_input as mobilenet_preprocess,
-        decode_predictions,
-        MobileNetV2
     )
 
     TENSORFLOW_AVAILABLE = True
@@ -37,8 +35,6 @@ except ImportError:
     tf = None
     keras = None
     mobilenet_preprocess = None
-    decode_predictions = None
-    MobileNetV2 = None
 
 from config import settings
 
@@ -79,12 +75,6 @@ class CorruptedImageError(ImageProcessingError):
 
 class InvalidImageDimensionsError(ImageProcessingError):
     """Raised when image dimensions are invalid"""
-
-    pass
-
-
-class InvalidSubjectError(ImageProcessingError):
-    """Raised when image doesn't contain a plant leaf"""
 
     pass
 
@@ -158,7 +148,7 @@ FERTILIZER_RECOMMENDATIONS: dict = {
         "urgency": "medium",
         "notes": (
             "Phosphorus deficiency causes purple/reddish discolouration on leaves and stunted roots. "
-            "Ensure pH is optimally balanced."
+            "Soil pH between 6.0–7.0 optimises P availability."
         ),
     },
 }
@@ -167,7 +157,7 @@ FERTILIZER_RECOMMENDATIONS: dict = {
 _DEFAULT_RECOMMENDATION = {
     "fertilizer": "Consult agronomist",
     "dose": "—",
-    "application_method": "Seek professional advice based on leaf diagnosis",
+    "application_method": "Seek professional soil test and advice",
     "timing": "As soon as possible",
     "urgency": "medium",
     "notes": "Deficiency type not yet in recommendation database. Please consult a local agronomist.",
@@ -203,7 +193,6 @@ class MLEngine:
     def __init__(self):
         """Initialize ML Engine"""
         self.model = None
-        self.gatekeeper_model = None
         self.model_loaded = False
         self.model_version = settings.MODEL_VERSION
         self.model_path = settings.MODEL_PATH
@@ -328,20 +317,6 @@ class MLEngine:
                 logger.error(f"❌ Warmup prediction failed: {str(e)}")
                 logger.error("   Model may not be functional!")
                 return False
-
-            # Initialize Gatekeeper model (MobileNetV2 ImageNet)
-            logger.info("🛡️ Loading general ImageNet model for Gatekeeper (OOD detection)...")
-            try:
-                gatekeeper_start = time.time()
-                self.gatekeeper_model = MobileNetV2(weights='imagenet')
-                # Warmup gatekeeper
-                _ = self.gatekeeper_model.predict(dummy_image, verbose=0)
-                gatekeeper_time = time.time() - gatekeeper_start
-                logger.info(f"✅ Gatekeeper loaded and warmed up in {gatekeeper_time:.2f}s")
-            except Exception as e:
-                logger.error(f"❌ Failed to load Gatekeeper model: {str(e)}")
-                # We can still proceed if gatekeeper fails, but log heavily
-                logger.error("   OOD detection will be disabled.")
 
             self.model_loaded = True
             logger.info("🎉 ML Engine ready for predictions!")
@@ -508,50 +483,6 @@ class MLEngine:
             )
             raise ImageProcessingError(f"Unexpected preprocessing error: {str(e)}")
 
-    def is_leaf(self, preprocessed_image_array: np.ndarray) -> Tuple[bool, list]:
-        """
-        Runs the generic MobileNetV2 Gatekeeper to check if the image is out-of-distribution (e.g., human, ball).
-        Returns (is_valid: bool, top_predictions: list).
-        """
-        if not self.gatekeeper_model:
-            # If gatekeeper failed to load, fail open (allow it)
-            return True, []
-        
-        try:
-            logger.debug("🛡️ Running Gatekeeper OOD check...")
-            preds = self.gatekeeper_model.predict(preprocessed_image_array, verbose=0)
-            decoded = decode_predictions(preds, top=5)[0]
-            
-            # Words indicating things that are generally acceptable as "plants" or "leaves" or "crops"
-            # It's an inverted list. If we don't see any of these, we reject it.
-            plant_keywords = [
-                'leaf', 'plant', 'pot', 'flower', 'tree', 'fruit', 'vegetable', 
-                'crop', 'grass', 'daisy', 'broccoli', 'corn', 'cucumber', 'mushroom', 
-                'acorn', 'hip', 'bell_pepper', 'cardoon', 'Granny_Smith', 'strawberry',
-                'orange', 'lemon', 'fig', 'pineapple', 'banana', 'jackfruit',
-                'pomegranate', 'apple', 'greenhouse', 'earthstar', 'cabbage'
-            ]
-            
-            # Check if any top 5 predictions relate to our plant keywords
-            is_valid = False
-            for (_, class_name, confidence) in decoded:
-                for kw in plant_keywords:
-                    if kw in class_name.lower():
-                        is_valid = True
-                        break
-                if is_valid:
-                    break
-                    
-            if not is_valid:
-                pred_names = [f"{name} ({conf:.1%})" for _, name, conf in decoded]
-                logger.warning(f"🛡️ Gatekeeper REJECTED image. Top predictions: {', '.join(pred_names)}")
-            
-            return is_valid, decoded
-            
-        except Exception as e:
-            logger.error(f"❌ Gatekeeper encountered an error: {str(e)}. Permitting image to pass.")
-            return True, []
-
     def predict(self, image_data: bytes) -> Dict[str, Any]:
         """
         Predict nutrient deficiency from image (Phase 16: Enhanced monitoring)
@@ -578,7 +509,7 @@ class MLEngine:
                 "Model not loaded! Call load_model() first or check model file exists."
             )
 
-            # Phase 16.2: Log prediction request
+        # Phase 16.2: Log prediction request
         prediction_id = hashlib.md5(image_data[:1000]).hexdigest()[:8]
         logger.info(f"🔍 Starting prediction [ID: {prediction_id}]")
 
@@ -599,14 +530,6 @@ class MLEngine:
                     f"❌ Image preprocessing failed [ID: {prediction_id}]: {str(e)}"
                 )
                 raise
-                
-            # Gatekeeper Check (Is it a plant?)
-            is_valid_plant, top_preds = self.is_leaf(preprocessed)
-            if not is_valid_plant:
-                pred_names = ", ".join([f"{name}" for _, name, conf in top_preds])
-                error_msg = f"Subject looks more like a {pred_names} than a leaf."
-                logger.error(f"❌ Gatekeeper flagged invalid subject [ID: {prediction_id}]: {error_msg}")
-                raise InvalidSubjectError(error_msg)
 
             # Run inference
             inference_start = time.time()

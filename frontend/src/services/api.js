@@ -5,9 +5,16 @@ const RENDER_API_BASE_URL = import.meta.env.VITE_RENDER_API_URL || 'https://nutr
 
 const resolveApiBaseUrl = () => {
   const configuredBaseUrl = import.meta.env.VITE_API_URL;
+  const isLocalhost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+
   if (!configuredBaseUrl) {
-    return RENDER_API_BASE_URL;
+    return isLocalhost ? 'http://localhost:8000/api/v1' : RENDER_API_BASE_URL;
   }
+
+  if (configuredBaseUrl.startsWith('/') && !isLocalhost) {
+    return `${RENDER_API_BASE_URL.replace(/\/api\/v1$/, '')}${configuredBaseUrl}`;
+  }
+
   return configuredBaseUrl;
 };
 
