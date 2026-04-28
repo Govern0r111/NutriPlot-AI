@@ -1,0 +1,13 @@
+# NutriPlot AI - Database Manager Summary
+
+## Project Overview
+NutriPlot AI is a newly streamlined Comprehensive Nutrient Management Dashboard. Pivoting away from complex, localized Leaflet map polygons, the project data footprint is now leaner and highly focused on key agriculture metrics:
+1. Baseline Soil Lab tracking (Manual entry data).
+2. AI-Driven mid-season scan histories.
+
+## Your Contribution (Database & Infrastructure)
+As the Database Manager (utilizing tools like Supabase/PostgreSQL), your role was to ensure that all telemetry, user records, and AI analyses were stored safely and efficiently.
+- **Relational Schema Design:** Designed the core database architecture containing tables for Users, Fields (now standard entries rather than spatial geometries), Soil Lab Results, and Scan Histories.
+- **Simplified Geography:** Adapted the database following the project pivot by removing burdensome PostGIS/spatial complexity in favor of clean relational data structures indicating field locations and statuses.
+- **Storage Management:** Set up bucket storage systems to handle the high volume of incoming drone, satellite, and mid-season leaf photos required for AI diagnostics.
+- **Data Integrity & Security:** Enforced row-level security and relational constraints to keep farmer data private, organized, and rapidly queryable for dashboard display.

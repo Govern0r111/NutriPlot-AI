@@ -1,0 +1,28 @@
+﻿NutriPlot AI - 4-Week Progress Summary
+
+Here is a specific breakdown of the changes and progress made across all branches and pull requests over the last 4 weeks, categorized by team domain:
+
+Week 1: February 24 - March 2
+* Frontend: Executed the Phase 8 UX pivot, transitioning to an image-based UX for fields/scans and adding brand assets/maps.
+* Backend: Updated Supabase JWT verification to use PyJWT and the Admin API for reliable token validation while adding rate-limiting.
+* Database: Fixed SQLAlchemy 2.0 compatibility by wrapping queries in text() and assisted with migration routing updates.
+* ML: Documented and marked ML routing complete for all Phase 8 items. 
+
+Week 2: March 3 - March 9
+* Frontend: Established the "Cyber Serif" dark theme across all main views and pushed major UI package security bumps.
+* Backend: Implemented a unified GitHub Actions pipeline with Semgrep SAST, fixing CI cache issues and backend unit test failures.
+* Database: Fixed requires_db test markers to stabilize CI pipelines and upgraded database dependencies (geoalchemy2).
+* ML: Improved the recommendation layer, deployed an analysis pipeline debugger, and pushed security bumps for scikit-learn/Jupyter.
+
+Week 3: March 10 - March 16
+* Frontend: Polished dashboard UX elements and implemented root OAuth redirects to resolve Vercel callback 404 blockages.
+* Backend: Configured home-to-dashboard redirection rules for authenticated users and bumped core frameworks (FastAPI to 0.135.1).
+* Database: Performed routine dependency maintenance by bumping the Alembic version.
+* ML: Upgraded major data science framework dependencies including Tensorflow to 2.21.0 and Pandas to 3.0.1.
+
+Week 4: March 17 - March 24
+* Frontend: Corrected CORS regex rules for Vercel origins and resolved the final OAuth flow cycle hotfixes (#76).
+* Backend: Strengthened API reliability by implementing production fallbacks and configuring Render health checks.
+* Database: Maintained existing configurations with no major core updates this week.
+* ML: Enforced real model loading flags exclusively for the production environment to stabilize runtime memory limits.
+
