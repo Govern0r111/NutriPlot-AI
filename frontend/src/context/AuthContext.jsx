@@ -1,8 +1,6 @@
 import { createContext, useState, useContext, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 
-const AUTH_REDIRECT_BASE = `${window.location.origin}`;
-
 const AuthContext = createContext(null);
 const AUTH_REDIRECT_BASE = (
   import.meta.env.VITE_AUTH_REDIRECT_URL || window.location.origin
@@ -119,6 +117,7 @@ export const AuthProvider = ({ children }) => {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
 
+// eslint-disable-next-line react-refresh/only-export-components
 export const useAuth = () => {
   const context = useContext(AuthContext);
   if (!context) {
