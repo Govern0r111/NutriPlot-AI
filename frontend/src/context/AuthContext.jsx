@@ -1,6 +1,8 @@
 import { createContext, useState, useContext, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 
+const AUTH_REDIRECT_BASE = `${window.location.origin}`;
+
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
@@ -71,7 +73,7 @@ export const AuthProvider = ({ children }) => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/dashboard`,
+        redirectTo: AUTH_REDIRECT_BASE,
         queryParams: {
           access_type: 'offline',
           prompt: 'consent',
@@ -87,7 +89,7 @@ export const AuthProvider = ({ children }) => {
       email,
       password,
       options: {
-        emailRedirectTo: `${window.location.origin}/dashboard`,
+        emailRedirectTo: AUTH_REDIRECT_BASE,
       },
     });
 

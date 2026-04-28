@@ -122,7 +122,7 @@ function PipelineExplainer() {
 
 // â”€â”€â”€ Main component â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 export default function Debug() {
-  const [token, setToken]       = useState(null);
+  const [/*token*/, setToken]       = useState(null);
   const [session, setSession]   = useState(null);
   const [fields, setFields]     = useState([]);
   const [selectedId, setSelectedId] = useState('');

@@ -26,6 +26,8 @@ from services.ml_engine import (
     InferenceError,
     ModelNotLoadedError,
     ImageProcessingError,
+    InvalidSubjectError,
+    CorruptedImageError,
     predict_deficiency,
 )
 from utils.database import get_db
@@ -225,11 +227,24 @@ async def diagnose_leaf(
 
     try:
         result = predict_deficiency(image_data)
+        
+    except InvalidSubjectError as exc:
+        logger.warning(f"OOD detection triggered in /diagnose: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Invalid image detected. Please make sure the photo clearly shows a plant leaf, not a person or object.",
+        )
+    except CorruptedImageError as exc:
+        logger.warning(f"Corrupted image in /diagnose: {exc}")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="File is corrupted, empty, or not a valid format. Try uploading a different JPG or PNG.",
+        )
     except ImageProcessingError as exc:
         logger.warning(f"Invalid image in /diagnose: {exc}")
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Unable to process image. Please upload a clear JPG/PNG/WEBP leaf photo.",
+            detail=f"Unable to process image: {exc}",
         )
     except ModelNotLoadedError as exc:
         logger.error(f"ML model unavailable in /diagnose: {exc}")

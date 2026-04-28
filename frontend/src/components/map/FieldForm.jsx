@@ -14,17 +14,10 @@ const FieldForm = ({ isOpen, onClose, onSubmit, initialData = null, fieldArea = 
   const [loading, setLoading] = useState(false);
 
   const cropTypes = [
-    'Wheat',
-    'Rice',
-    'Corn',
-    'Soybeans',
+    'Soybean',
     'Cotton',
-    'Sugarcane',
-    'Potatoes',
-    'Tomatoes',
-    'Lettuce',
-    'Cabbage',
-    'Other'
+    'Potato',
+    'Tomato'
   ];
 
   const validate = () => {

@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 
 /* ── helpers ──────────────────────────────────────────── */
-const CROPS = ['Wheat', 'Rice', 'Corn', 'Maize', 'Soybean', 'Cotton', 'Potato', 'Tomato', 'Sugarcane', 'Other'];
+const CROPS = ['Soybean', 'Cotton', 'Potato', 'Tomato'];
 const UNITS = ['acres', 'hectares', 'square_meters'];
 const UNIT_LABELS = { acres: 'Acres', hectares: 'Hectares', square_meters: 'Sq Meters' };
 
@@ -46,7 +46,22 @@ const Prescriptions = () => {
 
   /* ── file handlers ── */
   const handleFile = useCallback((file) => {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file) return;
+
+    // Strict frontend validation
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+      setDiagError('Unrecognized file format. Please upload a JPEG, PNG, or WEBP image.');
+      return;
+    }
+    
+    // Size limit: 5MB
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) {
+      setDiagError('File is too large. Please upload an image under 5MB.');
+      return;
+    }
+
     setImageFile(file);
     setDiagnosis(null);
     setDiagError('');

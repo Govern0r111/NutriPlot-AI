@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { MapContainer, TileLayer, Marker, Polygon, Popup, useMapEvents } from 'react-leaflet';
 import * as turf from '@turf/turf';
 import L from 'leaflet';
@@ -72,18 +72,18 @@ const ZoneManager = ({
   const { toast } = useToast();
   const [isDropPinMode, setIsDropPinMode] = useState(false);
   const [pendingPins, setPendingPins] = useState([]);
-  const [mapCenter, setMapCenter] = useState([20.5937, 78.9629]); // Default center
+  const mapCenter = useMemo(() => {
+    if (!field?.boundary?.coordinates?.[0]) {
+      return [20.5937, 78.9629];
+    }
 
-  // Calculate map center from field boundary
-  useEffect(() => {
-    if (field?.boundary?.coordinates?.[0]) {
-      try {
-        const polygon = turf.polygon(field.boundary.coordinates);
-        const center = turf.center(polygon);
-        setMapCenter([center.geometry.coordinates[1], center.geometry.coordinates[0]]);
-      } catch (error) {
-        console.error('Error calculating field center:', error);
-      }
+    try {
+      const polygon = turf.polygon(field.boundary.coordinates);
+      const center = turf.center(polygon);
+      return [center.geometry.coordinates[1], center.geometry.coordinates[0]];
+    } catch (error) {
+      console.error('Error calculating field center:', error);
+      return [20.5937, 78.9629];
     }
   }, [field]);
 

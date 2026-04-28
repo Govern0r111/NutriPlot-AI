@@ -137,15 +137,19 @@ const ScanHistory = ({ fieldId, onScanClick }) => {
     );
   };
 
-  const getStatusColor = (status) => {
-    if (status === 'completed') return 'text-green-600';
-    if (status === 'processing') return 'text-yellow-600';
-    if (status === 'failed') return 'text-red-600';
-    return 'text-gray-600';
-  };
+  // unused
+  // const getStatusColor = (status) => {
+  //   if (status === 'completed') return 'text-green-600';
+  //   if (status === 'processing') return 'text-yellow-600';
+  //   if (status === 'failed') return 'text-red-600';
+  //   return 'text-gray-600';
+  // };
 
-  const filteredScans = scans.filter(scan => {
+  const filteredScans = scans.filter((scan) => {
     if (filter === 'all') return true;
+    const isHealthy = scan.deficiency_detected === 'healthy';
+    if (filter === 'healthy') return isHealthy;
+    if (filter === 'deficient') return !isHealthy;
     return scan.deficiency_detected === filter;
   });
 

@@ -120,18 +120,17 @@ In the **Advanced** section, click **"Add Environment Variable"** and add ALL of
 DATABASE_URL = postgresql://postgres:YOUR_PASSWORD@db.oluudlrdyevturvbrhvq.supabase.co:5432/postgres
 
 # JWT
-JWT_SECRET_KEY = 9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4e3d2c1b0a9f8e
+JWT_SECRET_KEY = your-super-secret-jwt-key-change-this-to-a-random-64-char-string
 JWT_ALGORITHM = HS256
 JWT_EXPIRATION_HOURS = 24
 
 # Supabase
-SUPABASE_URL = https://oluudlrdyevturvbrhvq.supabase.co
-SUPABASE_KEY = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9sdXVkbHJkeWV2dHVydmJyaHZxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzA3MjkxMjAsImV4cCI6MjA4NjMwNTEyMH0.grmyjqOTpxN2s6ZI0_I4xj1Z6an60nCbjiHDyq92Obo
+SUPABASE_URL = https://your-project-ref.supabase.co
+SUPABASE_KEY = your-supabase-anon-key-from-project-settings
 SUPABASE_SERVICE_KEY = your-service-role-key-here
 
 # CORS (IMPORTANT: Add your Render URL after deployment)
 CORS_ORIGINS = http://localhost:5173,http://localhost:5174,https://your-frontend.vercel.app
-CORS_ORIGIN_REGEX = ^https://([a-zA-Z0-9-]+\.)*vercel\.app$
 
 # App Config
 APP_NAME = NutriPlot AI API
@@ -142,8 +141,7 @@ STORAGE_BUCKET_SCANS = leaf-scans
 STORAGE_BUCKET_THUMBNAILS = leaf-thumbnails
 
 # ML Model
-MODEL_PATH = ../ml/models/nutriplot_model_v1.h5
-REQUIRE_REAL_MODEL = true
+MODEL_PATH = ./models/nutriplot_model.h5
 MODEL_VERSION = 1.0.0
 CONFIDENCE_THRESHOLD = 0.7
 
@@ -156,19 +154,6 @@ ALLOWED_EXTENSIONS = .jpg,.jpeg,.png,.webp
 - Get `DATABASE_URL` password from Supabase: Settings → Database → Password
 - Get `SUPABASE_SERVICE_KEY` from Supabase: Settings → API → service_role key
 - Set `DEBUG = False` for production!
-- Ensure `ml/models/nutriplot_model_v1.h5` exists in the repository (tracked in Git LFS)
-- Set Render **Health Check Path** to `/api/v1/health`
-- Ensure your real frontend origin is in `CORS_ORIGINS` (or use `CORS_ORIGIN_REGEX` for Vercel previews)
-
-### 3.1 Render Health Check Path
-
-In Render dashboard for your web service:
-1. Go to **Settings**
-2. Find **Health Check Path**
-3. Set it to: `/api/v1/health`
-4. Save changes
-
-This avoids noisy `HEAD /` 405 logs and checks real API readiness.
 
 ---
 
