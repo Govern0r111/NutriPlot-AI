@@ -1,0 +1,13 @@
+# NutriPlot AI - Frontend Developer Summary
+
+## Project Overview
+NutriPlot AI is a Comprehensive Nutrient Management Dashboard designed for precision agriculture. The project recently pivoted away from complex interactive GIS mapping to a more streamlined, data-driven approach. The core features now include:
+1. **Baseline Soil Lab Data:** Forms for farmers to manually enter baseline soil lab results.
+2. **AI-Driven Diagnostics:** A computer vision workflow for uploading mid-season leaf photos to receive nutrient and fertilizer diagnostics.
+
+## Your Contribution (Frontend)
+As the frontend developer using React and Tailwind CSS, your focus was on delivering a robust, clean user experience for this pivoted architecture.
+- **Dashboard & Layout:** Created the main sidebar and dashboard interface, removing legacy simple pages to ensure a consistent app layout.
+- **Data Input Interfaces:** Built user-friendly forms for the manual entry of baseline soil lab data, replacing complex polygon-drawing map tools.
+- **Image Scanning Workflows:** Implemented the UI for the mid-season leaf diagnostic flow, allowing seamless image uploads for AI processing and rendering easy-to-read prescription results for farmers.
+- **Removed GIS Debt:** Successfully stripped out Leaflet.js, Turf.js, and complex map boundaries to focus the UI on the nutrient management dashboard.

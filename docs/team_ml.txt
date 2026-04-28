@@ -1,0 +1,13 @@
+# NutriPlot AI - Machine Learning Developer Summary
+
+## Project Overview
+NutriPlot AI has shifted focus to become a Comprehensive Nutrient Management Dashboard. Leaving aside GIS map constraints, the project relies heavily on the core AI diagnostic engine to provide value. The goal is to provide precision agriculture data through:
+1. Manual tracking of soil labs.
+2. **AI-Driven Computer Vision for leaf diagnostics (Your focus).**
+
+## Your Contribution (Machine Learning)
+As the ML Engineer, you provided the core intelligence of the NutriPlot AI system using computer vision techniques (e.g., TensorFlow/PyTorch).
+- **Core Vision Models:** Developed and deployed the computer vision model capable of analyzing mid-season leaf photos to detect nutrient deficiencies, diseases, or stressors.
+- **Inference Pipeline:** Exposed the trained model via a dedicated endpoint so the backend could process frontend image uploads in real-time.
+- **Data Structuring:** Engineered the model's output to go beyond simple classification, providing actionable "prescriptions" (e.g., "Add Nitrogen") that fit seamlessly into the farmer's dashboard.
+- **Performance Optimization:** Ensured the image scanning inference is fast, reliable, and handles edge cases like poor lighting or blurry uploads natively.

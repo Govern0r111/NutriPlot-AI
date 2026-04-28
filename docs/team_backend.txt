@@ -1,0 +1,13 @@
+# NutriPlot AI - Backend Developer Summary
+
+## Project Overview
+NutriPlot AI is a Comprehensive Nutrient Management Dashboard designed to provide farmers with actionable insights. After a recent architecture pivot, the application dropped GIS/Mapping functionalities in favor of a straightforward, dual-workflow system:
+1. **Soil Lab Data Entry:** Manual input and management of baseline soil nutrients.
+2. **AI Leaf Diagnostics:** Image upload functionality integrating computer vision models for mid-season crop prescriptions.
+
+## Your Contribution (Backend)
+Working with the backend framework (Python/FastAPI or Node/Express), you served as the central hub connecting frontend requests to the database and ML services.
+- **API Development:** Built and secured the RESTful API endpoints for user authentication, dashboard data retrieval, and soil lab data submissions.
+- **ML Integration:** Created the crucial proxy endpoints designed to accept image uploads from the frontend, pass them to the ML service for computer vision diagnostics, and return structured prescription data.
+- **Authentication & Security:** Managed user sessions, ensuring that field data and AI prescriptions are securely tied to the correct farmer accounts.
+- **Architecture Updates:** Removed complex spatial data processing (PostGIS endpoints) to align with the new, simplified nutrient dashboard vision.

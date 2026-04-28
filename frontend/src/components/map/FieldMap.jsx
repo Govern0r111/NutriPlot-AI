@@ -47,9 +47,9 @@ function LocationControl({ onLocationFound, onLocationError }) {
 
 const FieldMap = ({ 
   onFieldDrawn, 
-  existingFields = [],
-  selectedFieldId = null,
-  onFieldClick = null,
+  existingFields: _existingFields = [],
+  selectedFieldId: _selectedFieldId = null,
+  onFieldClick: _onFieldClick = null,
   unitPreference = 'acres' // 'acres', 'hectares', or 'sqm'
 }) => {
   const [center, setCenter] = useState([20.5937, 78.9629]); // Default: Center of India
@@ -154,7 +154,7 @@ const FieldMap = ({
     });
   };
 
-  const handleDeleted = (e) => {
+  const handleDeleted = (_e) => {
     setDrawnArea(null);
     if (onFieldDrawn) {
       onFieldDrawn(null);

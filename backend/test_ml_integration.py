@@ -25,6 +25,7 @@ print("=" * 70)
 print("\n📦 Test 1: Importing ML Engine...")
 try:
     from services.ml_engine import get_ml_engine, load_model, get_model_info
+
     print("   ✅ ML Engine imported successfully")
 except ImportError as e:
     print(f"   ❌ Failed to import: {e}")
@@ -62,7 +63,9 @@ print("\n🔬 Test 4: Testing Inference...")
 
 # Check if we have a test image
 test_image_paths = [
-    backend_dir.parent / "ml" / "Tomato__Tomato_YellowLeaf__Curl_Virus_00e8f0db-abfd-4991-b51f-b87ab7e24612___YLCV_GCREC 2519.JPG",
+    backend_dir.parent
+    / "ml"
+    / "Tomato__Tomato_YellowLeaf__Curl_Virus_00e8f0db-abfd-4991-b51f-b87ab7e24612___YLCV_GCREC 2519.JPG",
 ]
 
 test_image = None
@@ -75,14 +78,14 @@ if test_image:
     print(f"   📷 Using test image: {test_image.name}")
     try:
         # Read image
-        with open(test_image, 'rb') as f:
+        with open(test_image, "rb") as f:
             image_data = f.read()
-        
+
         # Run prediction
         from services.ml_engine import predict_deficiency
-        
+
         result = predict_deficiency(image_data)
-        
+
         print(f"\n   📊 Prediction Results:")
         print(f"      - Deficiency: {result['deficiency']}")
         print(f"      - Confidence: {result['confidence']:.2%}")
@@ -90,23 +93,28 @@ if test_image:
         print(f"      - Processing Time: {result['processing_time_ms']}ms")
         print(f"        • Preprocess: {result['preprocess_time_ms']}ms")
         print(f"        • Inference: {result['inference_time_ms']}ms")
-        
+
         print(f"\n   📈 All Predictions:")
-        for class_name, prob in result['all_predictions'].items():
+        for class_name, prob in result["all_predictions"].items():
             bar = "█" * int(prob * 50)
             print(f"      {class_name:25s} {prob:6.2%} {bar}")
-        
+
         # Performance check
-        if result['processing_time_ms'] < 1000:
-            print(f"\n   ✅ Inference time OK ({result['processing_time_ms']}ms < 1000ms)")
+        if result["processing_time_ms"] < 1000:
+            print(
+                f"\n   ✅ Inference time OK ({result['processing_time_ms']}ms < 1000ms)"
+            )
         else:
-            print(f"\n   ⚠️  Inference slow ({result['processing_time_ms']}ms >= 1000ms)")
-        
+            print(
+                f"\n   ⚠️  Inference slow ({result['processing_time_ms']}ms >= 1000ms)"
+            )
+
         print("\n   ✅ Inference test passed")
-        
+
     except Exception as e:
         print(f"   ❌ Inference failed: {e}")
         import traceback
+
         traceback.print_exc()
 else:
     print("   ⚠️  No test image found - skipping inference test")
@@ -116,7 +124,7 @@ else:
 print("\n🛡️  Test 5: Error Handling...")
 try:
     from services.ml_engine import predict_deficiency
-    
+
     # Test with invalid image data
     try:
         predict_deficiency(b"not an image")
@@ -125,7 +133,7 @@ try:
         print("   ✅ Correctly handles invalid image data")
     except Exception as e:
         print(f"   ⚠️  Unexpected error type: {type(e).__name__}")
-        
+
 except Exception as e:
     print(f"   ❌ Error handling test failed: {e}")
 

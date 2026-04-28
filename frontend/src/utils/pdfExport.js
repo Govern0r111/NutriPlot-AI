@@ -7,7 +7,7 @@ import 'jspdf-autotable';
  * @param {Object} field - Field data from API
  * @param {Object} scan - Optional scan data
  */
-export const generatePrescriptionPDF = (prescription, field, scan = null) => {
+export const generatePrescriptionPDF = (prescription, field, _scan = null) => {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();

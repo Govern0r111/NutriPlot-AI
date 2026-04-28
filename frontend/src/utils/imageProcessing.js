@@ -53,8 +53,8 @@ export const validateImage = (file, constraints = {}) => {
   const {
     maxSizeMB = 10,
     allowedTypes = ['image/jpeg', 'image/jpg', 'image/png'],
-    minWidth = 0,
-    minHeight = 0,
+    _minWidth = 0,
+    _minHeight = 0,
   } = constraints;
 
   // Check if file exists

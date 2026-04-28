@@ -1,0 +1,9 @@
+NutriPlot AI - Project Summary
+
+NutriPlot AI is a Comprehensive Nutrient Management Dashboard designed to help farmers optimize their crop health through precision agriculture. 
+
+The platform simplifies field management by relying on two core workflows instead of complex mapping systems:
+1. Baseline Soil Lab Data: Farmers securely enter and track soil lab results to establish a baseline for their fields' nutrient levels.
+2. AI-Driven Leaf Diagnostics: Using computer vision models, farmers can upload mid-season photos of their crops. The system analyzes the images to quickly identify nutrient deficiencies or diseases and generates actionable, straightforward fertilizer prescriptions.
+
+By combining manual soil tracking with intelligent AI diagnostics, NutriPlot AI provides a clean, data-driven approach to mid-season crop management without the hassle of interactive GIS or boundary mapping.

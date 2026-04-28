@@ -6,16 +6,14 @@ const BottomNav = () => {
   const location = useLocation();
 
   const menuItems = [
-    { icon: Home, label: 'Home', path: '/dashboard' },
-    { icon: Map, label: 'Fields', path: '/fields' },
-    { icon: Camera, label: 'Scan', path: '/scans' },
+    { icon: Camera, label: 'Scan', path: '/new-scan' },
     { icon: FileText, label: 'Reports', path: '/prescriptions' },
     { icon: User, label: 'Profile', path: '/profile' },
   ];
 
   return (
     <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50">
-      <div className="grid grid-cols-5 h-16">
+      <div className="grid grid-cols-3 h-16">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = location.pathname === item.path;
