@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import Sidebar from '../components/layout/Sidebar';
+import PrescriptionResult from '../components/PrescriptionResult';
 import { diagnoseLeaf, calculatePrescription } from '../services/prescriptionService';
 import {
   Upload, Leaf, FlaskConical, CheckCircle2, AlertTriangle,
@@ -521,138 +522,12 @@ const Prescriptions = () => {
 
           {/* ════ STEP 3: Prescription Result ════ */}
           {step === 3 && result && (
-            <div style={{ maxWidth: 640, margin: '0 auto' }}>
-
-              {/* Hero result card */}
-              <div style={{
-                background: `linear-gradient(135deg, ${accentBg} 0%, rgba(255,255,255,0.02) 100%)`,
-                border: `1px solid ${accent}33`,
-                borderRadius: '20px', padding: '2rem',
-                marginBottom: '1rem',
-              }}>
-                <p style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.66rem', letterSpacing: '0.12em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.35)', margin: '0 0 0.5rem' }}>
-                  Fertilizer prescription
-                </p>
-                <h2 style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: 'clamp(2.2rem, 5vw, 3.5rem)', fontWeight: 400, color: accent, margin: '0 0 0.25rem', lineHeight: 1.1 }}>
-                  {result.total_quantity_kg} kg
-                </h2>
-                <p style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '1.15rem', color: '#EBEBEB', margin: '0 0 0.2rem' }}>
-                  of {result.fertilizer_type}
-                </p>
-                <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', color: 'rgba(235,235,235,0.4)', margin: 0 }}>
-                  for {result.area_acres} acres of {result.crop_type} ({result.deficiency} · {result.severity})
-                </p>
-              </div>
-
-              {/* Summary sentence */}
-              <div style={{
-                background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)',
-                borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1rem',
-              }}>
-                <p style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '1.05rem', color: 'rgba(235,235,235,0.75)', margin: 0, lineHeight: 1.6 }}>
-                  "{result.summary}"
-                </p>
-              </div>
-
-              {/* Stats grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem', marginBottom: '1rem' }}>
-                {/* Cost */}
-                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '14px', padding: '1rem 1.1rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
-                    <IndianRupee size={14} color="rgba(235,235,235,0.35)" />
-                    <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.3)' }}>Est. cost</span>
-                  </div>
-                  <p style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '1.6rem', color: '#EBEBEB', margin: 0 }}>₹{result.estimated_cost_inr}</p>
-                </div>
-                {/* Rate */}
-                <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '14px', padding: '1rem 1.1rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginBottom: '0.5rem' }}>
-                    <Droplets size={14} color="rgba(235,235,235,0.35)" />
-                    <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.62rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.3)' }}>Rate / acre</span>
-                  </div>
-                  <p style={{ fontFamily: "'Newsreader', Georgia, serif", fontSize: '1.6rem', color: '#EBEBEB', margin: 0 }}>{result.rate_per_acre} kg</p>
-                </div>
-              </div>
-
-              {/* Application timing */}
-              {result.application_timing && (
-                <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
-                    <Clock size={14} color="rgba(235,235,235,0.35)" />
-                    <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(235,235,235,0.35)' }}>Application timing</span>
-                  </div>
-                  <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.85rem', color: 'rgba(235,235,235,0.7)', margin: '0 0 0.3rem', fontWeight: 500 }}>
-                    {result.application_timing.stage}
-                  </p>
-                  <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', color: 'rgba(235,235,235,0.45)', margin: '0 0 0.3rem' }}>
-                    {result.application_timing.timing}
-                  </p>
-                  {result.application_timing.notes && (
-                    <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.78rem', color: 'rgba(235,235,235,0.35)', margin: 0, fontStyle: 'italic' }}>
-                      {result.application_timing.notes}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Alternative Options */}
-              {result.alternative_options && result.alternative_options.length > 0 && (
-                <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1rem' }}>
-                  <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(16,185,129,0.7)', display: 'block', marginBottom: '0.75rem' }}>
-                    Alternative Options
-                  </span>
-                  {result.alternative_options.map((opt, i) => (
-                    <div key={i} style={{ marginBottom: i === result.alternative_options.length - 1 ? 0 : '1rem', paddingBottom: i === result.alternative_options.length - 1 ? 0 : '1rem', borderBottom: i === result.alternative_options.length - 1 ? 'none' : '1px solid rgba(255,255,255,0.05)' }}>
-                      <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.85rem', color: 'rgba(235,235,235,0.85)', margin: '0 0 0.3rem', fontWeight: 500 }}>
-                        {opt.name}
-                      </p>
-                      <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', color: 'rgba(235,235,235,0.5)', margin: 0 }}>
-                        <strong style={{ color: 'rgba(235,235,235,0.7)' }}>Dose:</strong> {opt.dose_per_hectare || opt.rate || opt.dose}
-                      </p>
-                      {opt.application_method && (
-                        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', color: 'rgba(235,235,235,0.5)', margin: '0.2rem 0 0 0' }}>
-                          <strong style={{ color: 'rgba(235,235,235,0.7)' }}>Method:</strong> {opt.application_method}
-                        </p>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* Safety notes */}
-              {result.safety_notes?.length > 0 && (
-                <div style={{ background: 'rgba(245,158,11,0.04)', border: '1px solid rgba(245,158,11,0.12)', borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
-                  <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(245,158,11,0.55)', display: 'block', marginBottom: '0.6rem' }}>
-                    Safety reminders
-                  </span>
-                  <ul style={{ margin: 0, paddingLeft: '1.2rem' }}>
-                    {result.safety_notes.map((note, i) => (
-                      <li key={i} style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.78rem', color: 'rgba(235,235,235,0.4)', marginBottom: '0.3rem' }}>
-                        {note}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-
-              {/* New scan button */}
-              <button
-                onClick={handleReset}
-                style={{
-                  width: '100%',
-                  background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: '12px', padding: '0.875rem 1rem',
-                  fontFamily: "'Space Grotesk', sans-serif", fontWeight: 600, fontSize: '0.9rem',
-                  color: '#EBEBEB', cursor: 'pointer',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
-                  transition: 'border-color 0.2s, background 0.2s',
-                }}
-                onMouseEnter={(e) => { e.currentTarget.style.borderColor = '#10b981'; e.currentTarget.style.background = 'rgba(16,185,129,0.06)'; }}
-                onMouseLeave={(e) => { e.currentTarget.style.borderColor = 'rgba(255,255,255,0.1)'; e.currentTarget.style.background = 'rgba(255,255,255,0.04)'; }}
-              >
-                <RotateCcw size={15} /> New prescription
-              </button>
-            </div>
+            <PrescriptionResult
+              result={result}
+              accent={accent}
+              accentBg={accentBg}
+              onReset={handleReset}
+            />
           )}
 
         </div>
