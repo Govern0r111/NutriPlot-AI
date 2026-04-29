@@ -9,6 +9,9 @@ const Sidebar = () => {
   const { logout, user } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  // Close drawer on route change
+  useEffect(() => { setMobileOpen(false); }, [location.pathname]);
+
   // Lock body scroll while drawer is open
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
@@ -16,17 +19,11 @@ const Sidebar = () => {
   }, [mobileOpen]);
 
   const menuItems = [
-    { icon: Home,     label: 'Dashboard',    path: '/dashboard' },
-    { icon: Map,      label: 'Fields',       path: '/fields' },
     { icon: FileText, label: 'Prescriptions',path: '/prescriptions' },
     { icon: User,     label: 'Profile',      path: '/profile' },
   ];
 
   const handleLogout = async () => {
-    if (mobileOpen) {
-      setMobileOpen(false);
-    }
-
     try { await logout(); } catch (e) { console.error('Logout failed:', e); }
   };
 
@@ -71,11 +68,6 @@ const Sidebar = () => {
             <Link
               key={item.path}
               to={item.path}
-              onClick={() => {
-                if (showClose) {
-                  setMobileOpen(false);
-                }
-              }}
               style={{
                 display: 'flex', alignItems: 'center', gap: '0.75rem',
                 padding: '0.625rem 0.875rem', borderRadius: '10px',

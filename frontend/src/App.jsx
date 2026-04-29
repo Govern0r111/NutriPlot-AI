@@ -6,12 +6,11 @@ import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import ForgotPassword from './pages/ForgotPassword';
-import Dashboard from './pages/Dashboard';
 import Profile from './pages/Profile';
-import Fields from './pages/Fields';
 import Scans from './pages/Scans';
 import Prescriptions from './pages/Prescriptions';
 import Debug from './pages/Debug';
+import BackendStatusIndicator from './components/BackendStatusIndicator';
 
 function App() {
   return (
@@ -25,14 +24,6 @@ function App() {
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/debug" element={<Debug />} />
             <Route
-              path="/dashboard"
-              element={
-                <ProtectedRoute>
-                  <Dashboard />
-                </ProtectedRoute>
-              }
-            />
-            <Route
               path="/profile"
               element={
                 <ProtectedRoute>
@@ -41,14 +32,7 @@ function App() {
               }
             />
             <Route
-              path="/fields"
-              element={
-                <ProtectedRoute>
-                  <Fields />
-                </ProtectedRoute>
-              }
-            />
-            <Route
+
               path="/scans"
               element={
                 <ProtectedRoute>
@@ -65,6 +49,7 @@ function App() {
               }
             />
           </Routes>
+          <BackendStatusIndicator />
         </AuthProvider>
       </ToastProvider>
     </Router>

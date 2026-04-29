@@ -186,7 +186,6 @@ class PrescriptionResponse(BaseModel):
                 ],
                 "follow_up_recommendations": [
                     "Re-scan field in 2-3 weeks to monitor improvement",
-                    "Conduct soil test to confirm nutrient levels",
                     "Monitor irrigation schedule",
                 ],
                 "total_estimated_cost": 637.50,
