@@ -1,10 +1,32 @@
-import { useRef } from 'react';
+import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { RoundedBox } from '@react-three/drei';
+import * as THREE from 'three';
 
 export function FloatingLeaf({ position = [0, 0, 0] }) {
   const meshRef = useRef();
   
+  // Create a proper leaf shape
+  const leafShape = useMemo(() => {
+    const shape = new THREE.Shape();
+    // Start at bottom tip
+    shape.moveTo(0, -0.6);
+    // Right curve up to the top tip
+    shape.quadraticCurveTo(0.6, 0.2, 0, 1.2);
+    // Left curve down to the bottom tip
+    shape.quadraticCurveTo(-0.6, 0.2, 0, -0.6);
+    return shape;
+  }, []);
+  
+  const extrudeSettings = useMemo(() => ({
+    depth: 0.1,
+    bevelEnabled: true,
+    bevelSegments: 3,
+    steps: 1,
+    bevelSize: 0.05,
+    bevelThickness: 0.05
+  }), []);
+
   useFrame((state) => {
     const t = state.clock.getElapsedTime();
     meshRef.current.rotation.x = Math.sin(t / 2) * 0.2;
@@ -13,10 +35,10 @@ export function FloatingLeaf({ position = [0, 0, 0] }) {
   });
 
   return (
-    <group ref={meshRef} position={position}>
-      {/* Leaf shape */}
-      <mesh rotation={[0, 0, 0]}>
-        <sphereGeometry args={[0.5, 32, 32]} />
+    <group ref={meshRef} position={position} scale={[0.8, 0.8, 0.8]}>
+      {/* Main Leaf blade */}
+      <mesh position={[0, -0.2, 0]}>
+        <extrudeGeometry args={[leafShape, extrudeSettings]} />
         <meshStandardMaterial 
           color="#16a34a" 
           roughness={0.3}
@@ -26,33 +48,14 @@ export function FloatingLeaf({ position = [0, 0, 0] }) {
         />
       </mesh>
       
-      {/* Stem */}
-      <mesh position={[0, -0.3, 0]}>
-        <cylinderGeometry args={[0.05, 0.05, 0.4, 8]} />
+      {/* Central vein / Stem trailing up */}
+      <mesh position={[0, 0.1, 0.05]}>
+        <cylinderGeometry args={[0.02, 0.06, 1.8, 8]} />
         <meshStandardMaterial 
           color="#15803d" 
           roughness={0.4}
         />
       </mesh>
-      
-      {/* Small leaves */}
-      {[0, 1, 2].map((i) => (
-        <mesh 
-          key={i}
-          position={[
-            Math.cos(i * 2.1) * 0.3,
-            Math.sin(i * 2.1) * 0.3,
-            0
-          ]}
-          rotation={[0, 0, i * 0.5]}
-        >
-          <boxGeometry args={[0.2, 0.3, 0.05]} />
-          <meshStandardMaterial 
-            color="#22c55e" 
-            roughness={0.3}
-          />
-        </mesh>
-      ))}
     </group>
   );
 }
