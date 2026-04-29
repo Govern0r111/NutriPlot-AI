@@ -108,7 +108,7 @@ class TestFieldEndpoints:
     """Test field management endpoints"""
 
     @patch("utils.auth_middleware.get_current_user")
-    @patch("services.field_service.field_service.create_field")
+    @patch("services.field_service.FieldService.create_field")
     def test_create_field_endpoint(self, mock_create, mock_auth):
         """Test POST /api/fields endpoint"""
         # Mock authentication
