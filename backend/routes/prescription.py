@@ -227,7 +227,7 @@ async def diagnose_leaf(
 
     try:
         result = predict_deficiency(image_data)
-        
+
     except InvalidSubjectError as exc:
         logger.warning(f"OOD detection triggered in /diagnose: {exc}")
         raise HTTPException(

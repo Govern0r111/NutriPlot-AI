@@ -28,7 +28,7 @@ try:
     from tensorflow.keras.applications.mobilenet_v2 import (
         preprocess_input as mobilenet_preprocess,
         decode_predictions,
-        MobileNetV2
+        MobileNetV2,
     )
 
     TENSORFLOW_AVAILABLE = True
@@ -330,14 +330,18 @@ class MLEngine:
                 return False
 
             # Initialize Gatekeeper model (MobileNetV2 ImageNet)
-            logger.info("🛡️ Loading general ImageNet model for Gatekeeper (OOD detection)...")
+            logger.info(
+                "🛡️ Loading general ImageNet model for Gatekeeper (OOD detection)..."
+            )
             try:
                 gatekeeper_start = time.time()
-                self.gatekeeper_model = MobileNetV2(weights='imagenet')
+                self.gatekeeper_model = MobileNetV2(weights="imagenet")
                 # Warmup gatekeeper
                 _ = self.gatekeeper_model.predict(dummy_image, verbose=0)
                 gatekeeper_time = time.time() - gatekeeper_start
-                logger.info(f"✅ Gatekeeper loaded and warmed up in {gatekeeper_time:.2f}s")
+                logger.info(
+                    f"✅ Gatekeeper loaded and warmed up in {gatekeeper_time:.2f}s"
+                )
             except Exception as e:
                 logger.error(f"❌ Failed to load Gatekeeper model: {str(e)}")
                 # We can still proceed if gatekeeper fails, but log heavily
@@ -516,40 +520,70 @@ class MLEngine:
         if not self.gatekeeper_model:
             # If gatekeeper failed to load, fail open (allow it)
             return True, []
-        
+
         try:
             logger.debug("🛡️ Running Gatekeeper OOD check...")
             preds = self.gatekeeper_model.predict(preprocessed_image_array, verbose=0)
             decoded = decode_predictions(preds, top=5)[0]
-            
+
             # Words indicating things that are generally acceptable as "plants" or "leaves" or "crops"
             # It's an inverted list. If we don't see any of these, we reject it.
             plant_keywords = [
-                'leaf', 'plant', 'pot', 'flower', 'tree', 'fruit', 'vegetable', 
-                'crop', 'grass', 'daisy', 'broccoli', 'corn', 'cucumber', 'mushroom', 
-                'acorn', 'hip', 'bell_pepper', 'cardoon', 'Granny_Smith', 'strawberry',
-                'orange', 'lemon', 'fig', 'pineapple', 'banana', 'jackfruit',
-                'pomegranate', 'apple', 'greenhouse', 'earthstar', 'cabbage'
+                "leaf",
+                "plant",
+                "pot",
+                "flower",
+                "tree",
+                "fruit",
+                "vegetable",
+                "crop",
+                "grass",
+                "daisy",
+                "broccoli",
+                "corn",
+                "cucumber",
+                "mushroom",
+                "acorn",
+                "hip",
+                "bell_pepper",
+                "cardoon",
+                "Granny_Smith",
+                "strawberry",
+                "orange",
+                "lemon",
+                "fig",
+                "pineapple",
+                "banana",
+                "jackfruit",
+                "pomegranate",
+                "apple",
+                "greenhouse",
+                "earthstar",
+                "cabbage",
             ]
-            
+
             # Check if any top 5 predictions relate to our plant keywords
             is_valid = False
-            for (_, class_name, confidence) in decoded:
+            for _, class_name, confidence in decoded:
                 for kw in plant_keywords:
                     if kw in class_name.lower():
                         is_valid = True
                         break
                 if is_valid:
                     break
-                    
+
             if not is_valid:
                 pred_names = [f"{name} ({conf:.1%})" for _, name, conf in decoded]
-                logger.warning(f"🛡️ Gatekeeper REJECTED image. Top predictions: {', '.join(pred_names)}")
-            
+                logger.warning(
+                    f"🛡️ Gatekeeper REJECTED image. Top predictions: {', '.join(pred_names)}"
+                )
+
             return is_valid, decoded
-            
+
         except Exception as e:
-            logger.error(f"❌ Gatekeeper encountered an error: {str(e)}. Permitting image to pass.")
+            logger.error(
+                f"❌ Gatekeeper encountered an error: {str(e)}. Permitting image to pass."
+            )
             return True, []
 
     def predict(self, image_data: bytes) -> Dict[str, Any]:
@@ -599,13 +633,15 @@ class MLEngine:
                     f"❌ Image preprocessing failed [ID: {prediction_id}]: {str(e)}"
                 )
                 raise
-                
+
             # Gatekeeper Check (Is it a plant?)
             is_valid_plant, top_preds = self.is_leaf(preprocessed)
             if not is_valid_plant:
                 pred_names = ", ".join([f"{name}" for _, name, conf in top_preds])
                 error_msg = f"Subject looks more like a {pred_names} than a leaf."
-                logger.error(f"❌ Gatekeeper flagged invalid subject [ID: {prediction_id}]: {error_msg}")
+                logger.error(
+                    f"❌ Gatekeeper flagged invalid subject [ID: {prediction_id}]: {error_msg}"
+                )
                 raise InvalidSubjectError(error_msg)
 
             # Run inference
