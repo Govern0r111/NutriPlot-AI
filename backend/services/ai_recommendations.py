@@ -68,9 +68,12 @@ def generate_ai_recommendation(
         "Generate a COMPREHENSIVE, REALISTIC fertilizer prescription. "
         "Return ONLY valid JSON, no markdown. Must parse as valid JSON.\n\n"
         "STRICT RULES — VIOLATIONS WILL MAKE THIS USELESS:\n"
-        "1. NEVER exceed realistic nutrient doses: max 40-60 kg NUTRIENT per acre per SEASON\n"
-        "2. ALWAYS split application across 2-3 growth stages (Basal, Vegetative, Flowering)\n"
-        "3. USE THESE REAL INDIAN MARKET PRICES (INR/kg):\n"
+        "1. Evaluate nutrient requirement first (typically 20-60 kg/acre for major nutrients).\n"
+        "2. FERTILIZER TARGET DOSE = (Nutrient Requirement) / (Nutrient Percentage in Fertilizer).\n"
+        "   Example: If requiring 50 kg N/acre, Urea (46% N) dose = 50 / 0.46 = 108.7 kg/acre.\n"
+        "   If requiring 50 kg N/acre, Ammonium Sulphate (21% N) dose = 50 / 0.21 = 238 kg/acre.\n"
+        "3. ALWAYS split application across 2-3 growth stages (Basal, Vegetative, Flowering).\n"
+        "4. USE THESE REAL INDIAN MARKET PRICES (INR/kg):\n"
         "   - Urea (46-0-0): ₹6/kg\n"
         "   - DAP (18-46-0): ₹27/kg\n"
         "   - MOP (0-0-60): ₹22/kg\n"
@@ -79,9 +82,8 @@ def generate_ai_recommendation(
         "   - Vermicompost: ₹8/kg\n"
         "   - Neem Cake: ₹20/kg\n"
         "   - Cow Dung Compost: ₹3/kg\n"
-        "4. COST = dose_per_acre × area × price_per_kg. DOUBLE-CHECK YOUR MATH.\n"
-        "5. Organic options: max 500 kg/acre (not thousands)\n"
-        "6. Chemical fertilizer: typically 20-90 kg/acre depending on nutrient content\n"
+        "5. COST = fertilizer_dose_per_acre × area × price_per_kg. DOUBLE-CHECK YOUR MATH.\n"
+        "6. Organic options dose is much higher: typically 500-2000 kg/acre depending on crop.\n"
         "7. All doses are PER ACRE (not hectare)\n\n"
         "Required JSON structure:\n"
         "{\n"
@@ -201,8 +203,33 @@ def generate_ai_recommendation(
 
             # Validate and fix costs using real prices
             ai_options = ai_data.get("fertilizer_options", [])
+            
+            # Extract nutrient requirement to calculate scientifically correct doses
+            import re
+            nutr_req_raw = str(ai_data.get("nutrient_requirement", {}).get("required_per_acre_kg", ""))
+            m_req = re.findall(r"[0-9.]+", nutr_req_raw)
+            nutr_req = float(m_req[0]) if m_req else None
+
             for opt in ai_options:
-                _validate_option_cost(opt, area_acres)
+                _validate_option_cost(opt, area_acres, nutr_req)
+
+            primary_opt = ai_options[0] if ai_options else {}
+
+            # Parse primary dose for splits alignment
+            import re
+            dose_str = str(primary_opt.get("dose_per_acre", "0"))
+            m = re.findall(r"[0-9.]+", dose_str)
+            primary_dose_val = float(m[0]) if m else 0.0
+
+            # Fix split_application math
+            splits = ai_data.get("split_application", [])
+            if splits and primary_dose_val > 0:
+                total_pct = sum([float(s.get("percentage", 0)) for s in splits])
+                for s in splits:
+                    pct = float(s.get("percentage", 0))
+                    if total_pct > 0:
+                        correct_kg = round((pct / total_pct) * primary_dose_val, 1)
+                        s["kg_per_acre"] = correct_kg
 
             # Recalculate cost_estimate from the primary option
             cost_est = ai_data.get("cost_estimate", {})
@@ -288,11 +315,24 @@ def generate_ai_recommendation(
     return fallback_data
 
 
-def _validate_option_cost(opt: dict, area_acres: float = None):
-    """Validate and fix cost data for a fertilizer option using real prices."""
+def _validate_option_cost(opt: dict, area_acres: float = None, nutrient_req: float = None):
+    """Validate and fix cost data for a fertilizer option using real prices and correct math."""
     import re
 
     name_lower = opt.get("name", "").lower()
+    composition = opt.get("composition", "").lower()
+
+    # Attempt to extract composition percentage (e.g. "46-0-0" or "46% N")
+    comp_pct = None
+    m_pct = re.findall(r"([0-9.]+)\s*%", composition)
+    if m_pct:
+        comp_pct = float(m_pct[0]) / 100.0
+    else:
+        # try checking name like (46-0-0)
+        m_dash = re.findall(r"\((\d+)-(\d+)-(\d+)\)", name_lower)
+        if m_dash:
+            comp_vals = [float(v) for v in m_dash[0]]
+            comp_pct = max(comp_vals) / 100.0
 
     # Find matching real price
     matched_price = None
@@ -312,10 +352,21 @@ def _validate_option_cost(opt: dict, area_acres: float = None):
 
     opt["price_per_kg_inr"] = matched_price
 
-    # Parse dose
-    dose_str = str(opt.get("dose_per_acre", "50"))
+    # Get parsed LLM dose
+    dose_str = str(opt.get("dose_per_acre", "0"))
     dose_nums = re.findall(r"[0-9.]+", dose_str)
-    dose_val = float(dose_nums[0]) if dose_nums else 50.0
+    dose_val = float(dose_nums[0]) if dose_nums else 0.0
+
+    # If nutrient requirement is known, calculate the scientifically correct dose
+    if nutrient_req and comp_pct and comp_pct > 0 and comp_pct < 1:
+        correct_dose = nutrient_req / comp_pct
+        
+        # If the LLM dose is way off (e.g. it just spit out the nutrient requirement)
+        if dose_val < (correct_dose * 0.7) or dose_val > (correct_dose * 1.3):
+            dose_val = round(correct_dose, 1)
+            opt["dose_per_acre"] = f"{dose_val} kg/acre"
+    elif dose_val == 0.0:
+        dose_val = 50.0
 
     # Calculate correct cost
     opt["cost_per_acre_inr"] = round(dose_val * matched_price, 2)
