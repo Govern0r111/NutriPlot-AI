@@ -62,8 +62,7 @@ class QueryAnalyzer:
             list of suggested indexes
         """
         # Get table statistics
-        query = text(
-            """
+        query = text("""
             SELECT
                 schemaname,
                 tablename,
@@ -74,8 +73,7 @@ class QueryAnalyzer:
             WHERE tablename = :table_name
             AND schemaname = 'public'
             ORDER BY abs(correlation) DESC
-        """
-        )
+        """)
 
         result = db.execute(query, {"table_name": table_name})
         stats = result.fetchall()
@@ -107,8 +105,7 @@ class QueryAnalyzer:
         Returns:
             list of slow queries
         """
-        query = text(
-            """
+        query = text("""
             SELECT
                 query,
                 calls,
@@ -119,8 +116,7 @@ class QueryAnalyzer:
             WHERE mean_exec_time > :min_duration
             ORDER BY mean_exec_time DESC
             LIMIT 20
-        """
-        )
+        """)
 
         try:
             result = db.execute(query, {"min_duration": min_duration_ms})
@@ -188,8 +184,7 @@ class QueryAnalyzer:
         Returns:
             list of index usage statistics
         """
-        query = text(
-            """
+        query = text("""
             SELECT
                 indexrelname as index_name,
                 idx_scan as index_scans,
@@ -199,8 +194,7 @@ class QueryAnalyzer:
             FROM pg_stat_user_indexes
             WHERE relname = :table_name
             ORDER BY idx_scan DESC
-        """
-        )
+        """)
 
         try:
             result = db.execute(query, {"table_name": table_name})
@@ -282,16 +276,14 @@ def verify_indexes(db: Session) -> dict:
     }
 
     # Get all existing indexes
-    query = text(
-        """
+    query = text("""
         SELECT
             tablename,
             indexname
         FROM pg_indexes
         WHERE schemaname = 'public'
         ORDER BY tablename, indexname
-    """
-    )
+    """)
 
     result = db.execute(query)
     existing_indexes = {}

@@ -56,7 +56,6 @@ from utils.validators import (
 from utils.exceptions import ValidationError
 from models import User
 
-
 # Create router
 router = APIRouter(prefix="/api/v1/fields", tags=["fields"])
 
