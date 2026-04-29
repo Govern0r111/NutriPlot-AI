@@ -239,24 +239,6 @@ const Home = () => {
                 >
                   Start Free Trial <ArrowRight size={15} />
                 </Link>
-                <button
-                  style={{
-                    fontFamily: "'Space Grotesk', sans-serif",
-                    fontSize: '12px',
-                    letterSpacing: '0.12em',
-                    textTransform: 'uppercase',
-                    fontWeight: 400,
-                    background: 'transparent',
-                    color: '#EBEBEB',
-                    border: '1px solid rgba(255,255,255,0.2)',
-                    padding: '15px 34px',
-                    borderRadius: '9999px',
-                    cursor: 'pointer',
-                    transition: 'all 0.5s cubic-bezier(0.16,1,0.3,1)',
-                  }}
-                >
-                  Watch Demo
-                </button>
               </div>
             </motion.div>
 
