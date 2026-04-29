@@ -11,7 +11,7 @@ const BackendStatusIndicator = () => {
         const renderUrl = import.meta.env.VITE_RENDER_API_URL || 'https://nutriplot-ai-tj6g.onrender.com/api/v1';
         await axios.get(`${renderUrl}/health`);
         setStatus('online');
-      } catch (error) {
+      } catch {
         setStatus('offline');
       }
     };
