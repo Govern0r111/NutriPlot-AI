@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { format } from 'date-fns';
 import { 
   Calendar, 
@@ -26,19 +26,7 @@ const ScanHistory = ({ fieldId, onScanClick }) => {
   const [filter, setFilter] = useState('all'); // 'all', 'healthy', 'nitrogen', 'potassium', etc.
   const [stats, setStats] = useState(null);
 
-  useEffect(() => {
-    if (fieldId) {
-      fetchScans();
-    }
-  }, [fieldId]);
-
-  useEffect(() => {
-    if (scans.length > 0) {
-      calculateStats();
-    }
-  }, [scans]);
-
-  const fetchScans = async () => {
+  const fetchScans = useCallback(async () => {
     try {
       setLoading(true);
       const response = await getScans(fieldId, { page: 1, page_size: 100 });
@@ -53,9 +41,9 @@ const ScanHistory = ({ fieldId, onScanClick }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [fieldId]);
 
-  const calculateStats = () => {
+  const calculateStats = useCallback(() => {
     const total = scans.length;
     const deficiencyCounts = scans.reduce((acc, scan) => {
       const type = scan.deficiency_detected || 'unknown';
@@ -82,7 +70,22 @@ const ScanHistory = ({ fieldId, onScanClick }) => {
       lastScanDate,
       deficiencyCounts
     });
-  };
+  }, [scans]);
+
+  useEffect(() => {
+    if (fieldId) {
+      void fetchScans();
+    }
+  }, [fieldId, fetchScans]);
+
+  useEffect(() => {
+    if (scans.length > 0) {
+      calculateStats();
+      return;
+    }
+
+    setStats(null);
+  }, [scans, calculateStats]);
 
   // Prepare trend data for the chart
   const getTrendData = () => {

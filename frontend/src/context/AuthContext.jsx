@@ -4,6 +4,9 @@ import { supabase } from '../lib/supabaseClient';
 const AUTH_REDIRECT_BASE = `${window.location.origin}`;
 
 const AuthContext = createContext(null);
+const AUTH_REDIRECT_BASE = (
+  import.meta.env.VITE_AUTH_REDIRECT_URL || window.location.origin
+).replace(/\/$/, '');
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { getFields } from '../services/fieldService';
 import Sidebar from '../components/layout/Sidebar';
-import BottomNav from '../components/layout/BottomNav';
+
 import ScanHistory from '../components/ScanHistory';
 import PrescriptionPanel from '../components/PrescriptionPanel';
 import ScanWizard from '../components/scans/ScanWizard';
@@ -18,11 +18,7 @@ const Scans = () => {
   const [prescriptionFieldId, setPrescriptionFieldId] = useState(null);
   const [scanHistoryKey, setScanHistoryKey] = useState(0);
 
-  useEffect(() => {
-    fetchFields();
-  }, []);
-
-  const fetchFields = async () => {
+  const fetchFields = useCallback(async () => {
     try {
       setLoading(true);
       const response = await getFields({ page: 1, page_size: 100 });
@@ -37,7 +33,11 @@ const Scans = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedField]);
+
+  useEffect(() => {
+    void fetchFields();
+  }, [fetchFields]);
 
   // Open prescription panel when a scan card is clicked
   const handleScanClick = (scan) => {
@@ -151,7 +151,7 @@ const Scans = () => {
 
       {/* Mobile Bottom Navigation */}
       <div className="lg:hidden">
-        <BottomNav />
+
       </div>
     </div>
   );

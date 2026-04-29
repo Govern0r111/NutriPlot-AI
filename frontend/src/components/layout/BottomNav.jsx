@@ -1,6 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Map, Camera, FileText, User } from 'lucide-react';
-import { cn } from '../../lib/utils';
 
 const BottomNav = () => {
   const location = useLocation();
