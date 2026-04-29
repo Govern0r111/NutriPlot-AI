@@ -6,6 +6,25 @@ from typing import Dict, Any
 
 logger = logging.getLogger(__name__)
 
+# Real Indian market prices (INR per kg) for cost validation
+REAL_PRICES_INR = {
+    "urea": 6.0,
+    "dap": 27.0,
+    "mop": 22.0,
+    "ssp": 8.0,
+    "ammonium sulphate": 12.0,
+    "npk": 28.0,
+    "tsp": 28.0,
+    "calcium nitrate": 35.0,
+    "iron chelate": 210.0,
+    "magnesium sulphate": 35.0,
+    "gypsum": 6.0,
+    "bone meal": 18.0,
+    "neem cake": 20.0,
+    "vermicompost": 8.0,
+    "cow dung compost": 3.0,
+}
+
 
 def generate_ai_recommendation(
     deficiency: str,
@@ -33,7 +52,6 @@ def generate_ai_recommendation(
         "Content-Type": "application/json",
     }
 
-    # Build the comprehensive agronomist prompt
     area_context = (
         f" across {area_acres:.2f} acres" if area_acres else ""
     )
@@ -44,17 +62,28 @@ def generate_ai_recommendation(
         f"(Severity: {severity.lower()}){area_context}.\n\n"
         "Generate a COMPREHENSIVE, REALISTIC fertilizer prescription. "
         "Return ONLY valid JSON, no markdown. Must parse as valid JSON.\n\n"
-        "STRICT RULES:\n"
-        "1. NEVER exceed realistic doses (max 50-60 kg nutrient/acre per application)\n"
-        "2. ALWAYS split application across growth stages\n"
-        "3. Base on actual Indian farming practices and current market rates (INR)\n"
-        "4. Include nutrient composition for every fertilizer (e.g. Urea 46-0-0)\n\n"
+        "STRICT RULES — VIOLATIONS WILL MAKE THIS USELESS:\n"
+        "1. NEVER exceed realistic nutrient doses: max 40-60 kg NUTRIENT per acre per SEASON\n"
+        "2. ALWAYS split application across 2-3 growth stages (Basal, Vegetative, Flowering)\n"
+        "3. USE THESE REAL INDIAN MARKET PRICES (INR/kg):\n"
+        "   - Urea (46-0-0): ₹6/kg\n"
+        "   - DAP (18-46-0): ₹27/kg\n"
+        "   - MOP (0-0-60): ₹22/kg\n"
+        "   - SSP (0-16-0): ₹8/kg\n"
+        "   - Ammonium Sulphate (21-0-0): ₹12/kg\n"
+        "   - Vermicompost: ₹8/kg\n"
+        "   - Neem Cake: ₹20/kg\n"
+        "   - Cow Dung Compost: ₹3/kg\n"
+        "4. COST = dose_per_acre × area × price_per_kg. DOUBLE-CHECK YOUR MATH.\n"
+        "5. Organic options: max 500 kg/acre (not thousands)\n"
+        "6. Chemical fertilizer: typically 20-90 kg/acre depending on nutrient content\n"
+        "7. All doses are PER ACRE (not hectare)\n\n"
         "Required JSON structure:\n"
         "{\n"
         '  "summary": "2-3 sentence treatment strategy for this specific case",\n'
         '  "nutrient_requirement": {\n'
         '    "nutrient": "Nitrogen/Phosphorus/Potassium/etc",\n'
-        '    "required_per_acre_kg": <realistic number>,\n'
+        '    "required_per_acre_kg": <realistic number, typically 20-60>,\n'
         '    "description": "Why this amount is needed"\n'
         "  },\n"
         '  "split_application": [\n'
@@ -69,6 +98,8 @@ def generate_ai_recommendation(
         '      "composition": "e.g. 46% N",\n'
         '      "dose_per_acre": "XX kg/acre",\n'
         '      "total_for_area": "XX kg",\n'
+        '      "price_per_kg_inr": <number from list above>,\n'
+        '      "cost_per_acre_inr": <dose × price>,\n'
         '      "application_method": "broadcast/band/fertigation details",\n'
         '      "pros": ["Advantage 1", "Advantage 2"],\n'
         '      "cons": ["Disadvantage 1"]\n'
@@ -77,31 +108,35 @@ def generate_ai_recommendation(
         '      "name": "Cost-effective option (NPK)",\n'
         '      "tag": "Cost-Effective",\n'
         '      "composition": "...", "dose_per_acre": "...",\n'
-        '      "total_for_area": "...", "application_method": "...",\n'
+        '      "total_for_area": "...", "price_per_kg_inr": <num>,\n'
+        '      "cost_per_acre_inr": <num>,\n'
+        '      "application_method": "...",\n'
         '      "pros": ["..."], "cons": ["..."]\n'
         "    },\n"
         "    {\n"
         '      "name": "Organic option",\n'
         '      "tag": "Eco-Friendly",\n'
         '      "composition": "...", "dose_per_acre": "...",\n'
-        '      "total_for_area": "...", "application_method": "...",\n'
+        '      "total_for_area": "...", "price_per_kg_inr": <num>,\n'
+        '      "cost_per_acre_inr": <num>,\n'
+        '      "application_method": "...",\n'
         '      "pros": ["..."], "cons": ["..."]\n'
         "    }\n"
         "  ],\n"
         '  "cost_estimate": {\n'
-        '    "per_acre_inr": <number>,\n'
-        '    "total_inr": <number>,\n'
-        '    "breakdown": "Brief cost breakdown"\n'
+        '    "per_acre_inr": <number — use BEST PICK option cost>,\n'
+        '    "total_inr": <per_acre × area>,\n'
+        '    "breakdown": "Brief cost breakdown showing math"\n'
         "  },\n"
-        '  "warnings": ["3-4 practical warnings about over-fertilization, environmental concerns"],\n'
+        '  "warnings": ["3-4 practical warnings"],\n'
         '  "monitoring": {\n'
         '    "visual_signs": "What improvement to look for and when",\n'
-        '    "reapply_after": "When to reassess and possibly reapply",\n'
+        '    "reapply_after": "When to reassess",\n'
         '    "success_indicator": "What successful treatment looks like"\n'
         "  },\n"
         '  "urgency": "low/medium/high",\n'
         '  "timing": "Overall timing strategy summary",\n'
-        '  "estimated_cost_per_hectare": "Total cost string with INR symbol",\n'
+        '  "estimated_cost_per_hectare": "Total cost with INR symbol",\n'
         '  "safety_reminders": ["3 safety precautions"],\n'
         '  "notes": "Practical monitoring advice"\n'
         "}"
@@ -111,7 +146,7 @@ def generate_ai_recommendation(
         "model": settings.HUGGINGFACE_MODEL,
         "messages": [{"role": "user", "content": prompt}],
         "max_tokens": 1000,
-        "temperature": 0.2,
+        "temperature": 0.15,
     }
 
     try:
@@ -135,45 +170,60 @@ def generate_ai_recommendation(
             try:
                 ai_data = json.loads(generated_text)
             except json.JSONDecodeError:
-                # Try extracting JSON block
                 try:
                     start_idx = generated_text.find("{")
                     end_idx = generated_text.rfind("}") + 1
                     if start_idx != -1 and end_idx != 0:
                         ai_data = json.loads(generated_text[start_idx:end_idx])
                     else:
-                        raise ValueError("No JSON object found in the response.")
+                        raise ValueError("No JSON object found.")
                 except Exception:
                     logger.warning(
-                        f"Failed to parse AI response as JSON: {generated_text}"
+                        f"Failed to parse AI response: {generated_text[:200]}"
                     )
                     return fallback_data
 
-            # Extract primary option for backward compatibility
+            # Validate and fix costs using real prices
             ai_options = ai_data.get("fertilizer_options", [])
+            for opt in ai_options:
+                _validate_option_cost(opt, area_acres)
+
+            # Recalculate cost_estimate from the primary option
+            cost_est = ai_data.get("cost_estimate", {})
+            if ai_options:
+                primary_cost = ai_options[0].get("cost_per_acre_inr", 0)
+                if primary_cost and area_acres:
+                    cost_est["per_acre_inr"] = round(primary_cost, 2)
+                    cost_est["total_inr"] = round(
+                        primary_cost * area_acres, 2
+                    )
+
             primary_opt = ai_options[0] if ai_options else {}
 
-            # Build comprehensive ai_insights from full response
             ai_insights = {
                 "summary": ai_data.get("summary", ""),
-                "nutrient_requirement": ai_data.get("nutrient_requirement", {}),
-                "split_application": ai_data.get("split_application", []),
+                "nutrient_requirement": ai_data.get(
+                    "nutrient_requirement", {}
+                ),
+                "split_application": ai_data.get(
+                    "split_application", []
+                ),
                 "fertilizer_options": ai_options,
-                "cost_estimate": ai_data.get("cost_estimate", {}),
+                "cost_estimate": cost_est,
                 "warnings": ai_data.get("warnings", []),
                 "monitoring": ai_data.get("monitoring", {}),
                 "urgency": ai_data.get("urgency", "medium"),
             }
 
             return {
-                # Backward-compatible top-level keys
                 "fertilizer": primary_opt.get(
                     "name", fallback_data.get("fertilizer")
                 ),
                 "dose": primary_opt.get(
                     "dose_per_acre",
                     primary_opt.get(
-                        "dose_per_hectare", fallback_data.get("dose")
+                        "dose_per_hectare",
+                        fallback_data.get("dose"),
                     ),
                 ),
                 "application_method": primary_opt.get(
@@ -205,14 +255,50 @@ def generate_ai_recommendation(
                     "notes", fallback_data.get("notes")
                 ),
                 "source": "Hugging Face AI",
-                # Full structured insights for the frontend
                 "ai_insights": ai_insights,
             }
 
     except Exception as e:
         logger.warning(
-            f"Failed to generate AI recommendation using Hugging Face "
+            f"Failed to generate AI recommendation "
             f"(falling back to static): {str(e)}"
         )
 
     return fallback_data
+
+
+def _validate_option_cost(opt: dict, area_acres: float = None):
+    """Validate and fix cost data for a fertilizer option using real prices."""
+    import re
+
+    name_lower = opt.get("name", "").lower()
+
+    # Find matching real price
+    matched_price = None
+    for key, price in REAL_PRICES_INR.items():
+        if key in name_lower:
+            matched_price = price
+            break
+
+    if matched_price is None:
+        # Guess from type
+        if "organic" in name_lower or "compost" in name_lower:
+            matched_price = 5.0
+        elif "chelate" in name_lower:
+            matched_price = 200.0
+        else:
+            matched_price = 15.0
+
+    opt["price_per_kg_inr"] = matched_price
+
+    # Parse dose
+    dose_str = str(opt.get("dose_per_acre", "50"))
+    dose_nums = re.findall(r"[0-9.]+", dose_str)
+    dose_val = float(dose_nums[0]) if dose_nums else 50.0
+
+    # Calculate correct cost
+    opt["cost_per_acre_inr"] = round(dose_val * matched_price, 2)
+
+    if area_acres and area_acres > 0:
+        total = round(dose_val * area_acres, 2)
+        opt["total_for_area"] = f"{total} kg"
