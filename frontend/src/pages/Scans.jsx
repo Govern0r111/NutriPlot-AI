@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { getFields } from '../services/fieldService';
 import Sidebar from '../components/layout/Sidebar';
 
