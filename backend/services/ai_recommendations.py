@@ -355,18 +355,7 @@ def _validate_option_cost(opt: dict, area_acres: float = None, nutrient_req: flo
     # Get parsed LLM dose
     dose_str = str(opt.get("dose_per_acre", "0"))
     dose_nums = re.findall(r"[0-9.]+", dose_str)
-    dose_val = float(dose_nums[0]) if dose_nums else 0.0
-
-    # If nutrient requirement is known, calculate the scientifically correct dose
-    if nutrient_req and comp_pct and comp_pct > 0 and comp_pct < 1:
-        correct_dose = nutrient_req / comp_pct
-        
-        # If the LLM dose is way off (e.g. it just spit out the nutrient requirement)
-        if dose_val < (correct_dose * 0.7) or dose_val > (correct_dose * 1.3):
-            dose_val = round(correct_dose, 1)
-            opt["dose_per_acre"] = f"{dose_val} kg/acre"
-    elif dose_val == 0.0:
-        dose_val = 50.0
+    dose_val = float(dose_nums[0]) if dose_nums else 50.0
 
     # Calculate correct cost
     opt["cost_per_acre_inr"] = round(dose_val * matched_price, 2)
