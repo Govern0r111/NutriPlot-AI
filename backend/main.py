@@ -87,6 +87,14 @@ async def lifespan(app: FastAPI):
     logger.info(f"📋 Log Format: {settings.LOG_FORMAT}")
     logger.info(f"📋 Sentry Enabled: {settings.ENABLE_SENTRY}")
 
+    # Log AI config status
+    hf_key = getattr(settings, "HUGGINGFACE_API_KEY", "")
+    if hf_key and hf_key.strip():
+        masked = f"{hf_key[:4]}...{hf_key[-4:]}" if len(hf_key) > 8 else "***"
+        logger.info(f"🤖 HuggingFace API key configured ({masked}), model={settings.HUGGINGFACE_MODEL}")
+    else:
+        logger.warning("⚠️  HUGGINGFACE_API_KEY not set — AI prescriptions will use fallback data")
+
     yield
 
     # Shutdown
@@ -503,6 +511,87 @@ async def health_check():
             "performance_tracking": settings.ENABLE_PERFORMANCE_LOGGING,
         },
     }
+
+
+# Alias for the smoke-test pipeline (it hits /health)
+@app.get("/health", include_in_schema=False)
+async def health_alias():
+    return await health_check()
+
+
+@app.get(
+    "/api/v1/health/ai",
+    tags=["Health"],
+    summary="AI service diagnostic",
+    description="Test HuggingFace API key and connectivity",
+)
+async def ai_health_check():
+    """
+    Quick diagnostic for the AI recommendation service.
+    Tests API key presence and HuggingFace connectivity.
+    """
+    import requests as req
+
+    hf_key = getattr(settings, "HUGGINGFACE_API_KEY", "")
+    result = {
+        "api_key_configured": bool(hf_key and hf_key.strip()),
+        "api_key_masked": (
+            f"{hf_key[:4]}...{hf_key[-4:]}"
+            if hf_key and len(hf_key) > 8
+            else ("***" if hf_key else "NOT SET")
+        ),
+        "model": settings.HUGGINGFACE_MODEL,
+    }
+
+    if not hf_key or not hf_key.strip():
+        result["status"] = "not_configured"
+        result["message"] = (
+            "HUGGINGFACE_API_KEY environment variable is not set. "
+            "AI prescriptions will use static fallback data."
+        )
+        return result
+
+    # Test connectivity with a minimal request
+    try:
+        test_resp = req.post(
+            "https://router.huggingface.co/v1/chat/completions",
+            headers={
+                "Authorization": f"Bearer {hf_key.strip()}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": settings.HUGGINGFACE_MODEL,
+                "messages": [{"role": "user", "content": "Say OK"}],
+                "max_tokens": 5,
+            },
+            timeout=15.0,
+        )
+        result["http_status"] = test_resp.status_code
+        if test_resp.status_code == 200:
+            result["status"] = "healthy"
+            result["message"] = "AI service is working correctly"
+        elif test_resp.status_code == 401:
+            result["status"] = "auth_failed"
+            result["message"] = "API key is invalid or expired"
+        elif test_resp.status_code == 403:
+            result["status"] = "forbidden"
+            result["message"] = "API key lacks permission for this model"
+        elif test_resp.status_code == 404:
+            result["status"] = "model_not_found"
+            result["message"] = (
+                f"Model '{settings.HUGGINGFACE_MODEL}' not found or not available"
+            )
+        else:
+            result["status"] = "error"
+            result["message"] = f"Unexpected response: {test_resp.text[:300]}"
+    except req.exceptions.Timeout:
+        result["status"] = "timeout"
+        result["message"] = "HuggingFace API timed out"
+    except Exception as e:
+        result["status"] = "connection_error"
+        result["message"] = str(e)
+
+    return result
 
 
 @app.get(
