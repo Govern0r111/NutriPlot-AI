@@ -548,7 +548,7 @@ const features = [
   {
     icon: Leaf,
     title: 'Smart Prescriptions',
-    description: 'Receive customized fertilizer recommendations based on deficiency type and field size.',
+    description: 'Receive customized fertilizer recommendations based on deficiency type, field size, and soil.',
   },
   {
     icon: BarChart2,
