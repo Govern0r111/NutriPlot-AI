@@ -569,10 +569,8 @@ const features = [
 
 const benchmarks = [
   { param: 'Detection Speed',       baseline: '~48 hours', nutriplot: '< 3 seconds'  },
-  { param: 'Deficiency Accuracy',   baseline: '65â€“70%',    nutriplot: '95.2%'         },
-  { param: 'Crop Types Supported',  baseline: '5â€“10',      nutriplot: '200+'          },
+  { param: 'Deficiency Accuracy',   baseline: '65–70%',    nutriplot: '99.0%'         },
   { param: 'Mobile Support',        baseline: 'None',      nutriplot: 'Native App'   },
-  { param: 'Works Offline',         baseline: 'No',        nutriplot: 'Full Offline'  },
 ];
 
 const footerLinks = [
