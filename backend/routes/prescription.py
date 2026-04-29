@@ -101,6 +101,7 @@ class CalculateResponse(BaseModel):
     alternative_options: list = []
     safety_notes: list[str]
     summary: str
+    ai_insights: Optional[dict] = None
 
 
 @router.post(
@@ -156,6 +157,9 @@ async def calculate_prescription(
                 "fertilizer": rate_data.get("fertilizer_type", "Fallback"),
                 "dose": f"{static_rate_per_acre} kg/acre",
             },
+            crop_type=body.crop_type,
+            severity=severity,
+            area_acres=area_acres,
         )
     except Exception as e:
         logger.error(f"Error calling AI: {e}")
@@ -201,17 +205,10 @@ async def calculate_prescription(
 
     total_kg = round(ai_rate * area_acres, 2)
 
-    # Check if AI estimated cost is available
-    ai_cost = parse_float(ai_resp.get("estimated_cost", "0"))
-    if ai_cost > 0 and (
-        "INR" in str(ai_resp.get("estimated_cost", "")).upper()
-        or "₹" in str(ai_resp.get("estimated_cost", ""))
-    ):
-        cost = round(ai_cost, 2)
-    elif ai_cost > 0 and "USD" in str(ai_resp.get("estimated_cost", "")).upper():
-        cost = round(ai_cost * 83.0, 2)  # convert USD to INR roughly
-    else:
-        cost = round(total_kg * rate_data.get("price_per_kg", 20), 2)
+    # ALWAYS use real price from our verified lookup table
+    price_per_kg = rate_data.get("price_per_kg", 20)
+    cost = round(total_kg * price_per_kg, 2)
+    cost_per_acre = round(ai_rate * price_per_kg, 2)
 
     timing = {
         "stage": ai_resp.get(
@@ -231,8 +228,17 @@ async def calculate_prescription(
 
     logger.info(
         f"🔍 Prescription calculated via AI: {nutrient} / {severity} / "
-        f"{area_acres:.2f} acres → {total_kg} kg (user: {current_user.id})"
+        f"{area_acres:.2f} acres → {total_kg} kg @ ₹{price_per_kg}/kg = ₹{cost} "
+        f"(user: {current_user.id})"
     )
+
+    # Extract comprehensive AI insights if available
+    ai_insights = ai_resp.get("ai_insights", None)
+
+    # Override AI cost estimate with our verified calculation
+    if ai_insights and "cost_estimate" in ai_insights:
+        ai_insights["cost_estimate"]["per_acre_inr"] = cost_per_acre
+        ai_insights["cost_estimate"]["total_inr"] = cost
 
     return CalculateResponse(
         deficiency=body.deficiency,
@@ -247,6 +253,7 @@ async def calculate_prescription(
         application_timing=timing,
         safety_notes=safety if isinstance(safety, list) else SAFETY_NOTES[:4],
         summary=summary,
+        ai_insights=ai_insights,
     )
 
 
