@@ -337,7 +337,8 @@ class MLEngine:
                 gatekeeper_start = time.time()
                 self.gatekeeper_model = MobileNetV2(weights="imagenet")
                 # Warmup gatekeeper
-                _ = self.gatekeeper_model.predict(dummy_image, verbose=0)
+                dummy_gatekeeper_image = mobilenet_preprocess(dummy_image * 255.0)
+                _ = self.gatekeeper_model.predict(dummy_gatekeeper_image, verbose=0)
                 gatekeeper_time = time.time() - gatekeeper_start
                 logger.info(
                     f"✅ Gatekeeper loaded and warmed up in {gatekeeper_time:.2f}s"
@@ -490,11 +491,7 @@ class MLEngine:
                     f"expected {self.INPUT_SHAPE}"
                 )
 
-            # Step 5: Apply MobileNetV2 preprocessing
-            # Scales pixel values to [-1, 1] range
-            img_array = mobilenet_preprocess(img_array)
-
-            # Step 6: Add batch dimension
+            # Step 5: Add batch dimension
             # Shape: (224, 224, 3) -> (1, 224, 224, 3)
             img_array = np.expand_dims(img_array, axis=0)
 
@@ -523,7 +520,9 @@ class MLEngine:
 
         try:
             logger.debug("🛡️ Running Gatekeeper OOD check...")
-            preds = self.gatekeeper_model.predict(preprocessed_image_array, verbose=0)
+            # Gatekeeper expects [-1, 1] range (MobileNetV2 standard)
+            gatekeeper_input = mobilenet_preprocess(preprocessed_image_array.copy())
+            preds = self.gatekeeper_model.predict(gatekeeper_input, verbose=0)
             decoded = decode_predictions(preds, top=5)[0]
 
             # Words indicating things that are generally acceptable as "plants" or "leaves" or "crops"
@@ -647,7 +646,9 @@ class MLEngine:
             # Run inference
             inference_start = time.time()
             try:
-                predictions = self.model.predict(preprocessed, verbose=0)
+                # Custom model was trained with rescale=1./255 ([0, 1] range)
+                model_input = preprocessed / 255.0
+                predictions = self.model.predict(model_input, verbose=0)
             except MemoryError:
                 error_msg = "Out of memory during inference. Try reducing image size or freeing memory."
                 logger.error(f"❌ {error_msg} [ID: {prediction_id}]")
