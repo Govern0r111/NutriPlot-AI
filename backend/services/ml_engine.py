@@ -174,14 +174,11 @@ _DEFAULT_RECOMMENDATION = {
 }
 
 
-from services.ai_recommendations import generate_ai_recommendation
-
-
 def get_recommendation(deficiency: str) -> dict:
     """
     Return actionable fertilizer recommendation for a detected deficiency.
-    Integrates AI-powered recommendations (like Hugging Face) if available,
-    falling back to static dictionary lookup.
+    Uses fast static dictionary bounds to ensure rapid real-time scan analysis (<1s).
+    A separate robust AI inference endpoint is used for full prescriptions.
 
     Args:
         deficiency: Deficiency class name (e.g. 'Nitrogen Deficiency')
@@ -189,12 +186,7 @@ def get_recommendation(deficiency: str) -> dict:
     Returns:
         Dict with fertilizer, dose, application_method, timing, urgency, notes
     """
-    static_rec = FERTILIZER_RECOMMENDATIONS.get(deficiency, _DEFAULT_RECOMMENDATION)
-
-    if deficiency == "Healthy":
-        return static_rec
-
-    return generate_ai_recommendation(deficiency, static_rec)
+    return FERTILIZER_RECOMMENDATIONS.get(deficiency, _DEFAULT_RECOMMENDATION)
 
 
 class MLEngine:
