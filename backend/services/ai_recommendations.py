@@ -39,16 +39,21 @@ def generate_ai_recommendation(
     including split application plans, multiple options, and monitoring guidance.
     Falls back to dictionary data if API fails or is not configured.
     """
-    if not getattr(settings, "HUGGINGFACE_API_KEY", None):
-        logger.debug(
-            "HUGGINGFACE_API_KEY not configured. Falling back to static recommendations."
+    api_key = getattr(settings, "HUGGINGFACE_API_KEY", None)
+    if not api_key or not api_key.strip():
+        logger.warning(
+            "HUGGINGFACE_API_KEY not configured or empty. Falling back to static recommendations."
         )
         return fallback_data
 
-    # Use the official Hugging Face Serverless API router URL
+    # Log masked key for debugging (first 4 + last 4 chars)
+    masked = f"{api_key[:4]}...{api_key[-4:]}" if len(api_key) > 8 else "***"
+    logger.info(f"AI recommendation requested — API key present ({masked}), model={settings.HUGGINGFACE_MODEL}")
+
+    # Use the official Hugging Face Inference API
     api_url = "https://router.huggingface.co/v1/chat/completions"
     headers = {
-        "Authorization": f"Bearer {settings.HUGGINGFACE_API_KEY}",
+        "Authorization": f"Bearer {api_key.strip()}",
         "Content-Type": "application/json",
     }
 
@@ -145,12 +150,23 @@ def generate_ai_recommendation(
     payload = {
         "model": settings.HUGGINGFACE_MODEL,
         "messages": [{"role": "user", "content": prompt}],
-        "max_tokens": 1000,
+        "max_tokens": 1200,
         "temperature": 0.15,
     }
 
+    logger.info(f"Sending AI request to {api_url} with model={settings.HUGGINGFACE_MODEL}")
+
     try:
-        response = requests.post(api_url, headers=headers, json=payload, timeout=45.0)
+        response = requests.post(api_url, headers=headers, json=payload, timeout=60.0)
+        logger.info(f"HuggingFace API response: status={response.status_code}")
+
+        if response.status_code != 200:
+            logger.error(
+                f"HuggingFace API error: status={response.status_code}, "
+                f"body={response.text[:500]}"
+            )
+            return fallback_data
+
         response.raise_for_status()
 
         result = response.json()
@@ -258,10 +274,15 @@ def generate_ai_recommendation(
                 "ai_insights": ai_insights,
             }
 
+    except requests.exceptions.Timeout:
+        logger.error("HuggingFace API timed out after 60s — falling back to static")
+    except requests.exceptions.ConnectionError as e:
+        logger.error(f"HuggingFace API connection error: {e}")
     except Exception as e:
-        logger.warning(
+        logger.error(
             f"Failed to generate AI recommendation "
-            f"(falling back to static): {str(e)}"
+            f"(falling back to static): {type(e).__name__}: {str(e)}",
+            exc_info=True,
         )
 
     return fallback_data
