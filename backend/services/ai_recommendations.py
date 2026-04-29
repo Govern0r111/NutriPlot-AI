@@ -52,9 +52,7 @@ def generate_ai_recommendation(
         "Content-Type": "application/json",
     }
 
-    area_context = (
-        f" across {area_acres:.2f} acres" if area_acres else ""
-    )
+    area_context = f" across {area_acres:.2f} acres" if area_acres else ""
 
     prompt = (
         f"You are an expert agronomist specializing in crop nutrition and fertilizer management in India. "
@@ -194,20 +192,14 @@ def generate_ai_recommendation(
                 primary_cost = ai_options[0].get("cost_per_acre_inr", 0)
                 if primary_cost and area_acres:
                     cost_est["per_acre_inr"] = round(primary_cost, 2)
-                    cost_est["total_inr"] = round(
-                        primary_cost * area_acres, 2
-                    )
+                    cost_est["total_inr"] = round(primary_cost * area_acres, 2)
 
             primary_opt = ai_options[0] if ai_options else {}
 
             ai_insights = {
                 "summary": ai_data.get("summary", ""),
-                "nutrient_requirement": ai_data.get(
-                    "nutrient_requirement", {}
-                ),
-                "split_application": ai_data.get(
-                    "split_application", []
-                ),
+                "nutrient_requirement": ai_data.get("nutrient_requirement", {}),
+                "split_application": ai_data.get("split_application", []),
                 "fertilizer_options": ai_options,
                 "cost_estimate": cost_est,
                 "warnings": ai_data.get("warnings", []),
@@ -216,9 +208,7 @@ def generate_ai_recommendation(
             }
 
             return {
-                "fertilizer": primary_opt.get(
-                    "name", fallback_data.get("fertilizer")
-                ),
+                "fertilizer": primary_opt.get("name", fallback_data.get("fertilizer")),
                 "dose": primary_opt.get(
                     "dose_per_acre",
                     primary_opt.get(
@@ -231,18 +221,10 @@ def generate_ai_recommendation(
                     fallback_data.get("application_method"),
                 ),
                 "fertilizer_options": ai_options,
-                "alternative_options": (
-                    ai_options[1:] if len(ai_options) > 1 else []
-                ),
-                "timing": ai_data.get(
-                    "timing", fallback_data.get("timing")
-                ),
-                "estimated_cost": ai_data.get(
-                    "estimated_cost_per_hectare", "N/A"
-                ),
-                "urgency": ai_data.get(
-                    "urgency", fallback_data.get("urgency")
-                ),
+                "alternative_options": (ai_options[1:] if len(ai_options) > 1 else []),
+                "timing": ai_data.get("timing", fallback_data.get("timing")),
+                "estimated_cost": ai_data.get("estimated_cost_per_hectare", "N/A"),
+                "urgency": ai_data.get("urgency", fallback_data.get("urgency")),
                 "safety_reminders": ai_data.get(
                     "safety_reminders",
                     [
@@ -251,9 +233,7 @@ def generate_ai_recommendation(
                         "Store away from intense heat",
                     ],
                 ),
-                "notes": ai_data.get(
-                    "notes", fallback_data.get("notes")
-                ),
+                "notes": ai_data.get("notes", fallback_data.get("notes")),
                 "source": "Hugging Face AI",
                 "ai_insights": ai_insights,
             }

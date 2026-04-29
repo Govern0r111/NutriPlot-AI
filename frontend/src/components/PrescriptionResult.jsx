@@ -36,7 +36,7 @@ const getTag = (tag) => {
 const RecommendationCard = ({ opt, index, isFirst }) => {
   const [open, setOpen] = useState(isFirst);
   const cfg = getTag(opt.tag);
-  const Icon = cfg.icon;
+  const _Icon = cfg.icon;
 
   return (
     <div style={{
