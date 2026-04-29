@@ -59,7 +59,7 @@ const Home = () => {
   }, []);
 
   if (!loading && isAuthenticated) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/prescriptions" replace />;
   }
 
   return (
@@ -291,34 +291,6 @@ const Home = () => {
                 </span>
               </div>
             </motion.div>
-          </div>
-        </div>
-      </section>
-
-      {/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
-          STATS STRIP
-      â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */}
-      <section
-        className="relative py-16"
-        style={{ zIndex: 1, borderTop: '1px solid rgba(255,255,255,0.05)', borderBottom: '1px solid rgba(255,255,255,0.05)' }}
-      >
-        <div className="max-w-7xl mx-auto px-6">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {stats.map((s, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.08, ease: EASE }}
-                viewport={{ once: true }}
-                className="text-center"
-              >
-                <div style={{ fontFamily: "'Newsreader', serif", fontSize: '52px', fontWeight: 400, color: '#10b981', lineHeight: 1 }}>
-                  {s.value}
-                </div>
-                <Label style={{ display: 'block', marginTop: '10px' }}>{s.label}</Label>
-              </motion.div>
-            ))}
           </div>
         </div>
       </section>
@@ -561,13 +533,6 @@ const Home = () => {
 };
 
 /* â”€â”€ Data â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
-
-const stats = [
-  { value: '10K+', label: 'Active Farmers'     },
-  { value: '95%',  label: 'Detection Accuracy' },
-  { value: '50K+', label: 'Scans Processed'    },
-  { value: '4.9â˜…', label: 'User Rating'        },
-];
 
 const features = [
   {

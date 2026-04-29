@@ -1,5 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useToast } from '../context/ToastContext';
+import { useState, useEffect } from 'react';
 import { getFields } from '../services/fieldService';
 import Sidebar from '../components/layout/Sidebar';
 
@@ -11,8 +10,6 @@ import { Spinner } from '../components/ui/Spinner';
 import { Camera } from 'lucide-react';
 
 const Scans = () => {
-  const { toast: _toast } = useToast();
-
   const [fields, setFields] = useState([]);
   const [selectedField, setSelectedField] = useState(null);
   const [loading, setLoading] = useState(true);

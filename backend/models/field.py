@@ -42,8 +42,6 @@ class Field(Base, TimestampMixin, SoftDeleteMixin):
 
     crop_type = Column(String(100), nullable=True, index=True)
 
-    soil_type = Column(String(100), nullable=True)
-
     description = Column(Text, nullable=True)
 
     field_image_url = Column(Text, nullable=True)
@@ -96,7 +94,6 @@ class Field(Base, TimestampMixin, SoftDeleteMixin):
             "user_id": self.user_id,
             "name": self.name,
             "crop_type": self.crop_type,
-            "soil_type": self.soil_type,
             "description": self.description,
             "area_acres": round(self.area_acres, 2) if self.area_acres else None,
             "area_hectares": (
