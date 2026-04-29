@@ -164,12 +164,14 @@ def calculate_area_postgis(db: Session, geometry_wkt: str) -> Dict[str, float]:
     """
     try:
         # Use PostGIS ST_Area with geography cast for accurate area in m²
-        query = text("""
+        query = text(
+            """
             SELECT 
                 ST_Area(ST_GeomFromText(:wkt, 4326)::geography) as area_m2,
                 ST_Area(ST_GeomFromText(:wkt, 4326)::geography) * 0.000247105 as area_acres,
                 ST_Area(ST_GeomFromText(:wkt, 4326)::geography) * 0.0001 as area_hectares
-        """)
+        """
+        )
 
         result = db.execute(query, {"wkt": geometry_wkt}).fetchone()
 
@@ -200,14 +202,16 @@ def point_in_polygon(db: Session, lat: float, lng: float, polygon_id: str) -> bo
     try:
         from models import Field
 
-        query = text("""
+        query = text(
+            """
             SELECT ST_Contains(
                 boundary,
                 ST_SetSRID(ST_MakePoint(:lng, :lat), 4326)
             ) as contains
             FROM fields
             WHERE id = :field_id AND deleted_at IS NULL
-        """)
+        """
+        )
 
         result = db.execute(
             query, {"lng": lng, "lat": lat, "field_id": polygon_id}
@@ -241,7 +245,8 @@ def find_nearby_points(
         List of matching records
     """
     try:
-        query = text(f"""
+        query = text(
+            f"""
             SELECT id, 
                    ST_Distance(
                        location::geography,
@@ -255,7 +260,8 @@ def find_nearby_points(
             )
             AND deleted_at IS NULL
             ORDER BY distance_meters
-        """)
+        """
+        )
 
         results = db.execute(
             query, {"lng": lng, "lat": lat, "radius": radius_meters}
@@ -291,7 +297,8 @@ def nearby_fields(
     try:
         user_filter = "AND user_id = :user_id" if user_id else ""
 
-        query = text(f"""
+        query = text(
+            f"""
             SELECT 
                 id,
                 name,
@@ -310,7 +317,8 @@ def nearby_fields(
             AND deleted_at IS NULL
             {user_filter}
             ORDER BY distance_meters
-        """)
+        """
+        )
 
         params = {"lng": lng, "lat": lat, "radius": radius_meters}
         if user_id:
@@ -356,7 +364,8 @@ def field_intersects(
         wkt = coordinates_to_wkt(coordinates)
         exclude_filter = "AND id != :exclude_id" if exclude_field_id else ""
 
-        query = text(f"""
+        query = text(
+            f"""
             SELECT 
                 id,
                 name,
@@ -376,7 +385,8 @@ def field_intersects(
             AND deleted_at IS NULL
             {exclude_filter}
             ORDER BY intersection_area DESC
-        """)
+        """
+        )
 
         params = {"wkt": wkt}
         if exclude_field_id:
@@ -421,7 +431,8 @@ def find_field_at_location(
     try:
         user_filter = "AND user_id = :user_id" if user_id else ""
 
-        query = text(f"""
+        query = text(
+            f"""
             SELECT 
                 id,
                 name,
@@ -437,7 +448,8 @@ def find_field_at_location(
             AND deleted_at IS NULL
             {user_filter}
             LIMIT 1
-        """)
+        """
+        )
 
         params = {"lng": lng, "lat": lat}
         if user_id:
