@@ -1,5 +1,5 @@
 """
-Integration Tests for NutriPlot Backend  
+Integration Tests for NutriPlot Backend
 Phase 14.2 - Test workflows and service interactions
 """
 

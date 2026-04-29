@@ -142,8 +142,7 @@ class SlowQueryReviewer:
 
         # Test 3: Spatial query
         try:
-            query = text(
-                """
+            query = text("""
                 SELECT id, name, ST_AsText(boundary) 
                 FROM fields 
                 WHERE ST_Contains(
@@ -151,8 +150,7 @@ class SlowQueryReviewer:
                     ST_SetSRID(ST_MakePoint(-122.4194, 37.7749), 4326)
                 )
                 LIMIT 10
-            """
-            )
+            """)
             result = self.db.execute(text(f"EXPLAIN ANALYZE {query.text}"))
             plan = "\n".join([row[0] for row in result])
             exec_time = self._extract_execution_time(plan)

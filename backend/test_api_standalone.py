@@ -1,5 +1,5 @@
 """
-API Tests for NutriPlot AI Backend  
+API Tests for NutriPlot AI Backend
 Phase 14.3: API Endpoint Testing (Standalone)
 
 Tests API endpoint patterns without requiring full app initialization

@@ -46,8 +46,7 @@ def test_spatial_indexes():
         # Check if spatial indexes exist
         print_info("Checking for spatial indexes...")
 
-        query = text(
-            """
+        query = text("""
             SELECT 
                 schemaname,
                 tablename,
@@ -57,8 +56,7 @@ def test_spatial_indexes():
             WHERE indexdef LIKE '%gist%'
             AND tablename IN ('fields', 'scans')
             ORDER BY tablename, indexname
-        """
-        )
+        """)
 
         result = db.execute(query).fetchall()
 
@@ -77,8 +75,7 @@ def test_spatial_indexes():
 
         # Test 1: ST_Contains (point in polygon)
         print_info("\n1. Testing ST_Contains query (find field at location)...")
-        explain_query = text(
-            """
+        explain_query = text("""
             EXPLAIN ANALYZE
             SELECT id, name
             FROM fields
@@ -88,8 +85,7 @@ def test_spatial_indexes():
             )
             AND deleted_at IS NULL
             LIMIT 1
-        """
-        )
+        """)
 
         result = db.execute(explain_query).fetchall()
         for row in result:
@@ -104,8 +100,7 @@ def test_spatial_indexes():
 
         # Test 2: ST_DWithin (nearby points)
         print_info("\n2. Testing ST_DWithin query (nearby scans)...")
-        explain_query = text(
-            """
+        explain_query = text("""
             EXPLAIN ANALYZE
             SELECT id
             FROM scans
@@ -115,8 +110,7 @@ def test_spatial_indexes():
                 1000
             )
             AND deleted_at IS NULL
-        """
-        )
+        """)
 
         result = db.execute(explain_query).fetchall()
         for row in result:
@@ -130,8 +124,7 @@ def test_spatial_indexes():
 
         # Test 3: ST_Intersects (overlapping fields)
         print_info("\n3. Testing ST_Intersects query (field overlaps)...")
-        explain_query = text(
-            """
+        explain_query = text("""
             EXPLAIN ANALYZE
             SELECT id, name
             FROM fields
@@ -140,8 +133,7 @@ def test_spatial_indexes():
                 ST_GeomFromText('POLYGON((-122.1 37.4, -122.1 37.5, -122.0 37.5, -122.0 37.4, -122.1 37.4))', 4326)
             )
             AND deleted_at IS NULL
-        """
-        )
+        """)
 
         result = db.execute(explain_query).fetchall()
         for row in result:
