@@ -167,6 +167,7 @@ const FieldAnalysisPanel = ({ field, isOpen, onClose, onScanNow }) => {
       setNoScans(false);
       load();
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, field?.id]);
 
   const load = async () => {
