@@ -239,24 +239,6 @@ const Home = () => {
                 >
                   Start Free Trial <ArrowRight size={15} />
                 </Link>
-                <button
-                  style={{
-                    fontFamily: "'Space Grotesk', sans-serif",
-                    fontSize: '12px',
-                    letterSpacing: '0.12em',
-                    textTransform: 'uppercase',
-                    fontWeight: 400,
-                    background: 'transparent',
-                    color: '#EBEBEB',
-                    border: '1px solid rgba(255,255,255,0.2)',
-                    padding: '15px 34px',
-                    borderRadius: '9999px',
-                    cursor: 'pointer',
-                    transition: 'all 0.5s cubic-bezier(0.16,1,0.3,1)',
-                  }}
-                >
-                  Watch Demo
-                </button>
               </div>
             </motion.div>
 
@@ -569,10 +551,8 @@ const features = [
 
 const benchmarks = [
   { param: 'Detection Speed',       baseline: '~48 hours', nutriplot: '< 3 seconds'  },
-  { param: 'Deficiency Accuracy',   baseline: '65â€“70%',    nutriplot: '95.2%'         },
-  { param: 'Crop Types Supported',  baseline: '5â€“10',      nutriplot: '200+'          },
+  { param: 'Deficiency Accuracy',   baseline: '65–70%',    nutriplot: '99.0%'         },
   { param: 'Mobile Support',        baseline: 'None',      nutriplot: 'Native App'   },
-  { param: 'Works Offline',         baseline: 'No',        nutriplot: 'Full Offline'  },
 ];
 
 const footerLinks = [
