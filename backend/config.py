@@ -39,6 +39,10 @@ class Settings(BaseSettings):
     # e.g., "http://localhost:5173,http://localhost:3000,https://nutriplot.com"
     CORS_ORIGINS: str = ""
 
+    # AI Recommendation Engine
+    HUGGINGFACE_API_KEY: str = ""
+    HUGGINGFACE_MODEL: str = "Qwen/Qwen2.5-72B-Instruct"
+
     @property
     def cors_origins_list(self) -> List[str]:
         """Parse CORS_ORIGINS from environment or use defaults"""

@@ -1,7 +1,7 @@
 """Initial migration: users, fields, scans tables
 
 Revision ID: 84c63ddd2e42
-Revises: 
+Revises:
 Create Date: 2026-02-12 19:09:05.156858
 
 """
@@ -12,7 +12,6 @@ from alembic import op
 import sqlalchemy as sa
 from sqlalchemy.dialects import postgresql
 from geoalchemy2 import Geometry
-
 
 # revision identifiers, used by Alembic.
 revision: str = "84c63ddd2e42"

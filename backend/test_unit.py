@@ -31,7 +31,6 @@ from utils.geospatial import (
 )
 from utils.exceptions import ValidationError
 
-
 # ============================================================================
 # COORDINATE VALIDATION TESTS
 # ============================================================================

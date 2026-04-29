@@ -383,86 +383,97 @@ def analyze_field_health(
 # ============================================================
 
 
+from services.ai_recommendations import generate_ai_recommendation
+import re
+
+
+def parse_dose_to_float(dose_str: str) -> float:
+    matches = re.findall(r"[0-9.]+", str(dose_str))
+    if matches:
+        try:
+            return float(matches[0])
+        except ValueError:
+            return 50.0
+    return 50.0
+
+
 def calculate_fertilizer(
     deficiency_analysis: DeficiencyAnalysis,
-    field_area_acres: float,
+    field: Field,
     include_cost: bool = True,
 ) -> FertilizerRecommendation:
-    """
-    Calculate fertilizer recommendations for a specific deficiency
-
-    Phase 10.2 Implementation:
-    - Selects appropriate fertilizer based on deficiency
-    - Determines application rate based on severity
-    - Calculates total quantity needed based on field area
-    - Estimates cost if requested
-
-    Args:
-        deficiency_analysis: Analysis results for the deficiency
-        field_area_acres: Field area in acres
-        include_cost: Include cost estimation (default: True)
-
-    Returns:
-        FertilizerRecommendation with type, rate, quantity, and cost
-
-    Raises:
-        ValueError: If deficiency type not recognized
-    """
     deficiency_type = deficiency_analysis.deficiency_type
+    base_nutrient = deficiency_type.replace(" Deficiency", "").strip()
 
-    logger.info(f"💊 Calculating fertilizer for: {deficiency_type}")
+    logger.info(f"🌿 Calculating fertilizer for: {deficiency_type}")
 
-    # Validate deficiency type
-    if deficiency_type not in FERTILIZER_RATES:
-        raise ValueError(
-            f"Unknown deficiency type: {deficiency_type}. "
-            f"Supported types: {', '.join(FERTILIZER_RATES.keys())}"
-        )
-
-    # Determine dominant severity
     severity_dist = deficiency_analysis.severity_distribution
+    severity = "Moderate"
+    if severity_dist:
+        severe_count = severity_dist.get("Severe", 0)
+        moderate_count = severity_dist.get("Moderate", 0)
+        mild_count = severity_dist.get("Mild", 0)
+        if severe_count >= moderate_count and severe_count >= mild_count:
+            severity = "Severe"
+        elif mild_count > moderate_count and mild_count > severe_count:
+            severity = "Mild"
 
-    if severity_dist.get("Severe", 0) > 0:
-        severity = "Severe"
-    elif severity_dist.get("Moderate", 0) > 0:
-        severity = "Moderate"
+    # Query AI for recommendations
+    prompt_context = {
+        "fertilizer": "Urea",
+        "dose": "50 kg/acre",
+        "estimated_cost": 2500,
+    }
+    ai_raw = generate_ai_recommendation(deficiency_type, prompt_context)
+
+    ai_fertilizer = ""
+    ai_dose_str = ""
+
+    # AI format parsing logic
+    options = ai_raw.get("fertilizer_options", [])
+    if isinstance(options, list) and len(options) > 0:
+        primary = options[0]
+        ai_fertilizer = primary.get("name", "AI Suggested Fertilizer")
+        ai_dose_str = str(primary.get("rate", primary.get("dose", "50")))
     else:
-        severity = "Mild"
+        ai_fertilizer = ai_raw.get(
+            "fertilizer", ai_raw.get("recommendation", "AI Fertilizer Option")
+        )
+        ai_dose_str = str(ai_raw.get("dose", "50"))
 
-    logger.info(f"   - Severity: {severity}")
-    logger.info(f"   - Field area: {field_area_acres:.2f} acres")
+    ai_fertilizer += " (AI Suggested)"
 
-    # Get fertilizer data
-    fertilizer_data = FERTILIZER_RATES[deficiency_type][severity]
+    dose_val = parse_dose_to_float(ai_dose_str)
 
-    fertilizer_type = fertilizer_data["fertilizer_type"]
-    rate_per_acre = fertilizer_data["rate_per_acre"]
-    price_per_kg = fertilizer_data["price_per_kg"]
+    # Try to determine if units are hectare or acre from string, default AI is usually hectare or kg/ha
+    if "acre" in ai_dose_str.lower():
+        rate_per_acre = dose_val
+    else:
+        rate_per_acre = dose_val / 2.47  # convert ha to acre
 
-    # Calculate total quantity needed
-    total_quantity_kg = rate_per_acre * field_area_acres
+    if rate_per_acre <= 0:
+        rate_per_acre = 50.0
 
-    # Calculate cost if requested
-    estimated_cost = None
+    total_kg = rate_per_acre * field.area_acres
+    total_cost = None
+
     if include_cost:
-        estimated_cost = total_quantity_kg * price_per_kg
-        estimated_cost = round(estimated_cost, 2)
+        if (
+            base_nutrient in FERTILIZER_RATES
+            and severity in FERTILIZER_RATES[base_nutrient]
+        ):
+            price_per_kg = FERTILIZER_RATES[base_nutrient][severity]["price_per_kg"]
+            total_cost = total_kg * price_per_kg
+        else:
+            total_cost = total_kg * 1.50  # Assume $1.5 per kg if no static price
 
-    logger.info(f"   - Fertilizer: {fertilizer_type}")
-    logger.info(f"   - Rate: {rate_per_acre} kg/acre")
-    logger.info(f"   - Total quantity: {total_quantity_kg:.1f} kg")
-    if estimated_cost:
-        logger.info(f"   - Estimated cost: ${estimated_cost:.2f} USD")
-
-    recommendation = FertilizerRecommendation(
-        fertilizer_type=fertilizer_type,
-        nutrient=deficiency_type,
+    return FertilizerRecommendation(
+        fertilizer_type=ai_fertilizer,
+        nutrient=base_nutrient,
         application_rate_per_acre=round(rate_per_acre, 2),
-        total_quantity_kg=round(total_quantity_kg, 2),
-        estimated_cost_usd=estimated_cost,
+        total_quantity_kg=round(total_kg, 2),
+        estimated_cost_usd=round(total_cost, 2) if total_cost else None,
     )
-
-    return recommendation
 
 
 def get_application_timing(deficiency_type: str) -> ApplicationTiming:
@@ -559,7 +570,7 @@ def generate_prescription(
         if analysis.percentage >= 20.0:
             recommendation = calculate_fertilizer(
                 deficiency_analysis=analysis,
-                field_area_acres=field.area_acres,
+                field=field,
                 include_cost=include_cost,
             )
             fertilizer_recommendations.append(recommendation)
@@ -603,7 +614,7 @@ def generate_prescription(
         prescription_id=str(uuid.uuid4()),
         field_id=field.id,
         field_name=field.name,
-        field_area_acres=field.area_acres,
+        field=field,
         total_scans_analyzed=total_scans,
         analysis_date=datetime.utcnow(),
         deficiencies_detected=deficiency_analyses,
