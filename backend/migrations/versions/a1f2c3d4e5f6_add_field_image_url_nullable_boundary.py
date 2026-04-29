@@ -12,7 +12,6 @@ Changes:
 from alembic import op
 import sqlalchemy as sa
 
-
 # revision identifiers, used by Alembic.
 revision = "a1f2c3d4e5f6"
 down_revision = "84c63ddd2e42"

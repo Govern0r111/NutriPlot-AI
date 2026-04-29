@@ -595,6 +595,30 @@ const Prescriptions = () => {
                 </div>
               )}
 
+              {/* Alternative Options */}
+              {result.alternative_options && result.alternative_options.length > 0 && (
+                <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1rem' }}>
+                  <span style={{ fontFamily: "'Space Grotesk', sans-serif", fontSize: '0.65rem', letterSpacing: '0.1em', textTransform: 'uppercase', color: 'rgba(16,185,129,0.7)', display: 'block', marginBottom: '0.75rem' }}>
+                    Alternative Options
+                  </span>
+                  {result.alternative_options.map((opt, i) => (
+                    <div key={i} style={{ marginBottom: i === result.alternative_options.length - 1 ? 0 : '1rem', paddingBottom: i === result.alternative_options.length - 1 ? 0 : '1rem', borderBottom: i === result.alternative_options.length - 1 ? 'none' : '1px solid rgba(255,255,255,0.05)' }}>
+                      <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.85rem', color: 'rgba(235,235,235,0.85)', margin: '0 0 0.3rem', fontWeight: 500 }}>
+                        {opt.name}
+                      </p>
+                      <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', color: 'rgba(235,235,235,0.5)', margin: 0 }}>
+                        <strong style={{ color: 'rgba(235,235,235,0.7)' }}>Dose:</strong> {opt.dose_per_hectare || opt.rate || opt.dose}
+                      </p>
+                      {opt.application_method && (
+                        <p style={{ fontFamily: 'Inter, sans-serif', fontSize: '0.8rem', color: 'rgba(235,235,235,0.5)', margin: '0.2rem 0 0 0' }}>
+                          <strong style={{ color: 'rgba(235,235,235,0.7)' }}>Method:</strong> {opt.application_method}
+                        </p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+
               {/* Safety notes */}
               {result.safety_notes?.length > 0 && (
                 <div style={{ background: 'rgba(245,158,11,0.04)', border: '1px solid rgba(245,158,11,0.12)', borderRadius: '14px', padding: '1rem 1.25rem', marginBottom: '1.5rem' }}>
