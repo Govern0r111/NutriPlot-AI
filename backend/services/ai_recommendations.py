@@ -357,6 +357,17 @@ def _validate_option_cost(opt: dict, area_acres: float = None, nutrient_req: flo
     dose_nums = re.findall(r"[0-9.]+", dose_str)
     dose_val = float(dose_nums[0]) if dose_nums else 50.0
 
+    # Ensure realistic doses for primary chemical fertilizers
+    # (exclude organic/compost/micronutrients which have different application schemes)
+    if nutrient_req and comp_pct and 0.05 < comp_pct < 1.0:
+        if "organic" not in name_lower and "compost" not in name_lower and "chelate" not in name_lower and "cake" not in name_lower:
+            correct_dose = nutrient_req / comp_pct
+            
+            # If the LLM dose is scientifically inaccurate (off by >30%)
+            if dose_val < (correct_dose * 0.7) or dose_val > (correct_dose * 1.3):
+                dose_val = round(correct_dose, 1)
+                opt["dose_per_acre"] = f"{dose_val} kg/acre"
+
     # Calculate correct cost
     opt["cost_per_acre_inr"] = round(dose_val * matched_price, 2)
 
