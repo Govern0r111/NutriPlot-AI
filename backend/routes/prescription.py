@@ -101,6 +101,7 @@ class CalculateResponse(BaseModel):
     alternative_options: list = []
     safety_notes: list[str]
     summary: str
+    ai_insights: Optional[dict] = None
 
 
 @router.post(
@@ -156,6 +157,9 @@ async def calculate_prescription(
                 "fertilizer": rate_data.get("fertilizer_type", "Fallback"),
                 "dose": f"{static_rate_per_acre} kg/acre",
             },
+            crop_type=body.crop_type,
+            severity=severity,
+            area_acres=area_acres,
         )
     except Exception as e:
         logger.error(f"Error calling AI: {e}")
@@ -234,6 +238,9 @@ async def calculate_prescription(
         f"{area_acres:.2f} acres → {total_kg} kg (user: {current_user.id})"
     )
 
+    # Extract comprehensive AI insights if available
+    ai_insights = ai_resp.get("ai_insights", None)
+
     return CalculateResponse(
         deficiency=body.deficiency,
         nutrient=nutrient,
@@ -247,6 +254,7 @@ async def calculate_prescription(
         application_timing=timing,
         safety_notes=safety if isinstance(safety, list) else SAFETY_NOTES[:4],
         summary=summary,
+        ai_insights=ai_insights,
     )
 
 
