@@ -12,7 +12,7 @@
   "dependencies": {
     "@radix-ui/react-slot": "^1.2.4",
     "@react-three/drei": "^10.7.7",
-    "@react-three/fiber": "^9.5.0",
+    "@react-three/fiber": "^9.6.1",
     "@supabase/supabase-js": "^2.95.3",
     "axios": "^1.13.4",
     "browser-image-compression": "^2.0.2",
