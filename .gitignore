@@ -38,6 +38,8 @@ build/
 *.onnx
 *.pth
 *.weights
+ml/models/*.h5
+ml/models/*.keras
 
 # Datasets (too large for Git)
 ml/data/raw/
@@ -51,12 +53,17 @@ checkpoints/
 
 # ML Training artifacts
 ml/results/logs/
+ml/results/
+ml/*.JPG
+ml/*.jpeg
+ml/*.jpg
 *.log
 
 # Database
 *.db
 *.sqlite
 *.sqlite3
+database/data/
 
 # Logs
 logs/
@@ -95,3 +102,15 @@ ml/reports/*.json
 1.jpg
 1.webp
 CoLeaf DATASET/
+
+# Internal / non-public project docs & scratch
+docs/
+test/
+PHASE_*.md
+DEVELOPMENT_PLAN.md
+DEPLOYMENT_STATUS.md
+PROJECT_STATUS.md
+FRONTEND_CONTEXT.md
+AUTHENTICATION_FIX.md
+progress_summary.txt
+PROMPT_FOR_BACKEND_TEAM.txt
