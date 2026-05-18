@@ -1,119 +1,134 @@
-# 🚀 Backend Setup Guide - Quick Start
+# 🚀 NutriPlot AI — Quick Start (Local)
 
-## Step 1: Install Dependencies ✅ DONE!
-
-All Python packages are now installed except TensorFlow (we're using a mock ML model for now).
+This guide gets the **backend + frontend** running locally.
 
 ---
 
-## Step 2: Get FREE Supabase Account (5 minutes)
+## Prerequisites
+
+- Node.js 18+
+- Python 3.11+
+- A database with PostGIS:
+  - **Recommended:** Supabase (Postgres + PostGIS + Auth + Storage)
+  - **Optional:** local Postgres + PostGIS via Docker (DB only)
+
+---
+
+## Step 1: Create a free Supabase project (recommended)
 
 ### Why Supabase?
-- ✅ **100% FREE tier**: 500MB database + 1GB file storage
-- ✅ No credit card required
-- ✅ PostgreSQL with PostGIS extension
-- ✅ Built-in authentication
-- ✅ File storage buckets
 
-### Setup Instructions:
+- ✅ Postgres + PostGIS
+- ✅ Auth (email/password, OAuth)
+- ✅ Storage buckets for images
 
-1. **Go to https://supabase.com**
-   - Click "Start your project"
-   - Sign up with GitHub, Google, or email
+### Setup
 
-2. **Create New Project**
-   - Project name: `nutriplot-ai`
-   - Database password: Choose a strong password (save it!)
-   - Region: Choose closest to you
-   - Click "Create new project" (takes 2 minutes)
-
-3. **Get Your Credentials**
-   
-   **A) API Keys:**
-   - Left sidebar → ⚙️ Settings → API
-   - Copy these values:
-     - `Project URL` → This is your `SUPABASE_URL`
-     - `anon public` key → This is your `SUPABASE_KEY`
-   
-   **B) Database Connection:**
-   - Left sidebar → ⚙️ Settings → Database
-   - Scroll to "Connection string" section
-   - Select "URI" tab
-   - Copy the connection string
-   - Replace `[YOUR-PASSWORD]` with your database password
-   - This is your `DATABASE_URL`
-
-4. **Enable PostGIS Extension**
-   - Left sidebar → 🗄️ SQL Editor
-   - Click "+ New query"
-   - Paste: `CREATE EXTENSION IF NOT EXISTS postgis;`
-   - Click "Run"
-
-5. **Create Storage Buckets**
-   - Left sidebar → 📦 Storage
-   - Click "New bucket"
-   - Name: `leaf-scans`
-   - Public: ✅ Yes
-   - Click "Create bucket"
-   - Repeat for `leaf-thumbnails`
+1. Go to https://supabase.com and create a project.
+2. Get credentials:
+   - Settings → API
+     - `Project URL` → `SUPABASE_URL`
+     - `anon public` key → `SUPABASE_KEY` (also used by the frontend)
+     - `service_role` key → `SUPABASE_SERVICE_KEY` (backend only)
+   - Settings → Database
+     - Connection string (URI) → `DATABASE_URL`
+3. Enable PostGIS:
+   - SQL Editor → run `CREATE EXTENSION IF NOT EXISTS postgis;`
+4. Create storage buckets:
+   - Storage → create `leaf-scans` and `leaf-thumbnails`
 
 ---
 
-## Step 3: Update Your .env File
+## Step 2: Create a single root `.env`
 
-Open `backend/.env` and replace these values:
+Both backend and frontend read environment variables from **one** `.env` file at the **repo root**.
+
+Start from:
+
+- `backend/.env.example`
+- `frontend/.env.example`
+
+Minimum config:
 
 ```env
-# Replace these with your actual Supabase values:
+# Backend
 DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@db.YOUR_PROJECT_REF.supabase.co:5432/postgres
+JWT_SECRET_KEY=CHANGE_THIS
 SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-SUPABASE_KEY=your_actual_anon_key_here
+SUPABASE_KEY=your_anon_public_key_here
+SUPABASE_SERVICE_KEY=your_service_role_key_here
+
+# Frontend
+VITE_API_URL=http://localhost:8000/api/v1
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_ANON_KEY=your_anon_public_key_here
 ```
 
 ---
 
-## Step 4: Start the Backend
+## Step 3 (Optional): Run local PostGIS with Docker
+
+If you prefer a local DB for development:
+
+```bash
+docker compose -f docker-compose.local.yml up -d
+```
+
+Then set:
+
+```env
+DATABASE_URL=postgresql://nutriplot_user:nutriplot_dev_password@localhost:5432/nutriplot
+```
+
+---
+
+## Step 4: Start the backend
 
 ```bash
 cd backend
+python -m pip install -r requirements.txt
+alembic upgrade head
 python start.py
 ```
 
-You should see:
-```
-✅ Database connection successful!
-✅ Supabase client initialized
-🚀 Backend running on http://localhost:8000
-📚 API docs: http://localhost:8000/docs
-```
+You should see the API running at:
+
+- Docs: `http://localhost:8000/docs`
+- Health: `http://localhost:8000/api/v1/health`
+
+> If you want to start even with incomplete env vars, you can run `python start.py --no-checks` (some features may not work).
 
 ---
 
-## Step 5: Test Everything
+## Step 5: Start the frontend
 
-1. Backend: http://localhost:8000/docs
-2. Frontend: http://localhost:5174/
-3. Click "Add Your First Field" → Map should load!
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`.
 
 ---
 
 ## Troubleshooting
 
-### "Unable to access location"
-- **Fixed!** The app now works without location permission
-- You can manually pan the map to your location
+### Backend starts but auth/storage fails
 
-### "Connection refused" 
-- Make sure backend is running: `cd backend && python start.py`
-- Check DATABASE_URL is correct in .env
+- Verify `SUPABASE_URL`, `SUPABASE_KEY` (anon public), and `SUPABASE_SERVICE_KEY` (service role) are set in the root `.env`.
 
-### "Authentication failed"
-- Verify SUPABASE_URL and SUPABASE_KEY in .env
-- Check you're using the `anon public` key, not service role
+### Frontend is calling the hosted backend instead of localhost
+
+- Set `VITE_API_URL=http://localhost:8000/api/v1` in the root `.env`.
+
+### DB errors / migrations mismatch
+
+- Run `cd backend` then `alembic upgrade head`.
 
 ---
 
-## 🎉 You're Done!
+## 🎉 Done
 
-The frontend is already running on http://localhost:5174/
-Start the backend and you're ready to go!
+- Frontend: `http://localhost:5173`
+- Backend docs: `http://localhost:8000/docs`

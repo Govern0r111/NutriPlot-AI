@@ -1,115 +1,164 @@
+<div align="center">
+
 # NutriPlot AI 🌱
 
-**Precision Agriculture Platform with AI-Powered Nutrient Deficiency Detection**
+Precision agriculture platform for **field mapping**, **leaf nutrient diagnosis**, and **fertilizer prescriptions**.
 
-NutriPlot AI is a web application that helps farmers optimize fertilizer application by combining geospatial mapping with computer vision. Users can map their fields, capture leaf images, and receive AI-generated prescriptions for addressing nutrient deficiencies.
+[Quick Start](QUICK_START.md) • [Backend](backend/README.md) • [Database](database/README.md) • [ML](ml/README.md)
 
----
-
-## 🚀 Project Overview
-
-- **Frontend:** React.js + Vite + Tailwind CSS + Leaflet
-- **Backend:** Python + FastAPI + SQLAlchemy
-- **Database:** PostgreSQL + PostGIS (via Supabase)
-- **ML Model:** TensorFlow/Keras (MobileNetV2)
-- **Deployment:** Vercel (Frontend) + Railway/Render (Backend)
+</div>
 
 ---
 
-## 👥 Team
+## What is NutriPlot AI?
 
-- **Person 0 (Frontend Lead):** User interface and mapping
-- **Person 1 (Backend):** API and business logic
-- **Person 2 (Database):** Data architecture and storage
-- **Person 3 (ML):** Computer vision model
+NutriPlot AI helps farmers and agronomists:
 
----
-
-## 📁 Repository Structure
-
-```
-nutriplot-ai/
-├── frontend/          # React application
-├── backend/           # FastAPI application
-├── database/          # Migrations and SQL scripts
-├── ml/                # ML code, training utilities, evaluation
-├── QUICK_START.md     # Quick setup/run guide
-└── README.md          # This file
-```
+- 🗺️ Manage fields with geospatial boundaries (PostGIS)
+- 📸 Analyze leaf images for nutrient deficiency signals (TensorFlow)
+- 💊 Generate actionable fertilizer prescriptions (rules + optional AI assist)
+- 🔐 Authenticate users and store images using Supabase
 
 ---
 
-## 📚 Documentation
+## Choose your starting point
 
-- [QUICK_START.md](QUICK_START.md) - Fast local setup & run
-- [backend/README.md](backend/README.md) - Backend architecture + API
-- [backend/DEPLOY_TO_RENDER.md](backend/DEPLOY_TO_RENDER.md) - Backend deployment guide
-- [database/README.md](database/README.md) - Database setup + operations
-- [ml/README.md](ml/README.md) - ML module overview
+| Goal | Best entry point |
+| --- | --- |
+| Run locally (frontend + backend) | [QUICK_START.md](QUICK_START.md) |
+| Explore the REST API | Start backend → open `http://localhost:8000/docs` |
+| Work on a module | [frontend/](frontend/) • [backend/](backend/) • [database/](database/) • [ml/](ml/) |
+| Deploy backend to Render | [backend/DEPLOY_TO_RENDER.md](backend/DEPLOY_TO_RENDER.md) |
 
 ---
 
-## 🛠️ Quick Start
+## Quickstart (local)
 
 ### Prerequisites
-- Node.js 18+
-- Python 3.10+
-- PostgreSQL 14+ (or Supabase account)
-- Git
 
-### Setup (Coming Soon)
-Detailed setup instructions will be added as components are developed.
+- **Node.js** 18+
+- **Python** 3.11+
+- **Database**: Supabase Postgres (recommended) or local Postgres + PostGIS
+- **Supabase project** (recommended for auth + storage)
+
+### 1) Create a single root `.env`
+
+Both the backend and frontend read environment variables from a **single** `.env` file at the repo root.
+
+Start with the templates:
+
+- `backend/.env.example` (backend vars)
+- `frontend/.env.example` (frontend `VITE_*` vars)
+
+Minimum variables for local development:
+
+```env
+# Backend
+DATABASE_URL=postgresql://...  # Supabase or local PostGIS
+JWT_SECRET_KEY=CHANGE_THIS
+SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+SUPABASE_KEY=YOUR_SUPABASE_ANON_PUBLIC_KEY
+SUPABASE_SERVICE_KEY=YOUR_SUPABASE_SERVICE_ROLE_KEY
+
+# Frontend
+VITE_API_URL=http://localhost:8000/api/v1
+VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_PUBLIC_KEY
+```
+
+> Tip: the backend ignores unknown keys like `VITE_*`, so keeping everything in one root `.env` is intentional.
+
+### 2) (Optional) Run local PostGIS with Docker
+
+If you want a local Postgres + PostGIS database:
+
+```bash
+docker compose -f docker-compose.local.yml up -d
+```
+
+Then set:
+
+```env
+DATABASE_URL=postgresql://nutriplot_user:nutriplot_dev_password@localhost:5432/nutriplot
+```
+
+### 3) Start the backend
+
+```bash
+cd backend
+python -m pip install -r requirements.txt
+alembic upgrade head
+python start.py
+```
+
+- API docs: `http://localhost:8000/docs`
+- Health: `http://localhost:8000/api/v1/health`
+
+### 4) Start the frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`.
 
 ---
 
-## 🤝 Contributing
+## Repository layout
 
-This is a team project. Please follow the workflow in [workflow.md](workflow.md):
-
-1. Create feature branch from `main`
-2. Make your changes
-3. Open Pull Request
-4. Get review approval
-5. Merge to `main`
-
----
-
-## 📄 License
-
-This project is for educational/portfolio purposes.
+```text
+frontend/   React + Vite UI (Supabase auth client)
+backend/    FastAPI + SQLAlchemy API
+database/   Database ops, migrations, RLS, and utilities
+ml/         Model training, evaluation, and ML documentation
+```
 
 ---
 
-## 🎯 Project Status
+## Documentation
 
-**✅ Backend: COMPLETE (18/18 Phases)**  
-**🎉 ML Model: ALL PHASES COMPLETE (20/20 Phases, 99% Accuracy)** 🎉🏆  
-**✅ Database: COMPLETE (All Components)**  
-**⚠️ Frontend: IN PROGRESS**  
-
-**Latest Update (Feb 15, 2026):**
-- 🎉 **ML Phase 20: Knowledge Transfer COMPLETE** - Backend team fully empowered!
-  - ✅ Team presentation delivered (60+ slides)
-  - ✅ Architecture decisions documented (19 ADRs)
-  - ✅ Troubleshooting guide created (50+ scenarios)
-  - ✅ Backend integration verified (17 tests passed)
-  - ✅ Knowledge transfer summary complete
-- 🎉 ML Phase 19: Testing & Validation COMPLETE - 95+ comprehensive tests!
-- ✅ ML Phase 18: Advanced Features (Grad-CAM, multi-deficiency, severity)
-- ✅ ML Phase 17: Continuous Improvement Planning complete
-- ✅ ML Phase 16: Production Readiness (error handling & monitoring)
-- ✅ Backend Phase 16: Logging & Monitoring verified
-- ✅ All backend API endpoints operational (30+)
-- ✅ 170+ automated tests passing (comprehensive ML + Backend coverage)
-- ✅ Production deployment ready
-- ✅ **ML System: Production-ready and maintainable by backend team**
-
-For deeper details, see the module READMEs above.
+- [QUICK_START.md](QUICK_START.md) — quickest local setup
+- [backend/README.md](backend/README.md) — backend architecture + API details
+- [backend/ENVIRONMENT_VARIABLES.md](backend/ENVIRONMENT_VARIABLES.md) — backend env var reference
+- [database/README.md](database/README.md) — database setup + operations
+- [ml/README.md](ml/README.md) — model details, training, evaluation
 
 ---
 
-## 🔒 Repository Status
-- ✅ Git repository initialized
-- ✅ GitHub remote configured
-- ✅ Branch protection enabled
-- ✅ Pull Request workflow active
+## Testing
+
+```bash
+# Backend tests
+cd backend
+pytest
+```
+
+```bash
+# ML tests
+cd ml
+pytest
+```
+
+---
+
+## Status
+
+- ✅ Backend + Database: production-ready
+- ✅ ML inference integrated in backend (current model supports Healthy / Nitrogen / Potassium)
+- 🚧 Frontend: active development (mapping + scan workflows in progress)
+
+---
+
+## Contributing
+
+- Use feature branches (`feature/...`) and open PRs
+- Keep changes scoped and run tests where applicable
+- Never commit secrets (anything in `.env`, keys, tokens)
+
+---
+
+## License
+
+Educational / portfolio project.
