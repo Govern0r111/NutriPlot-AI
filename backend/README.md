@@ -311,13 +311,13 @@ backend/
 ├── htmlcov/                     # Coverage report (HTML)
 │   └── index.html              # Open in browser for visual coverage
 │
-├── docs/                        # Documentation
-│   ├── API_EXAMPLES.md         # 66KB guide with 50+ examples
-│   ├── ENVIRONMENT_VARIABLES.md # Complete config reference
-│   ├── ARCHITECTURE.md         # System architecture diagrams
-│   ├── TROUBLESHOOTING.md      # Common issues and solutions
-│   ├── PHASE_*_GUIDE.md        # Implementation phase guides (1-15)
-│   └── README.md               # (This file)
+├── API_EXAMPLES.md             # 66KB guide with 50+ examples
+├── ENVIRONMENT_VARIABLES.md    # Complete config reference
+├── ARCHITECTURE.md             # System architecture diagrams
+├── TROUBLESHOOTING.md          # Common issues and solutions
+├── SETUP_GUIDE.md              # Local setup guide
+├── DEPLOY_TO_RENDER.md          # Render deployment guide
+└── README.md                   # (This file)
 │
 └── models/                      # ML Models
     └── nutrient_model.h5       # TensorFlow SavedModel (MobileNetV2)

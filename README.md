@@ -32,8 +32,8 @@ nutriplot-ai/
 ├── frontend/          # React application
 ├── backend/           # FastAPI application
 ├── database/          # Migrations and SQL scripts
-├── ml-model/          # Training notebooks and model files
-├── docs/              # Project documentation
+├── ml/                # ML code, training utilities, evaluation
+├── QUICK_START.md     # Quick setup/run guide
 └── README.md          # This file
 ```
 
@@ -41,10 +41,11 @@ nutriplot-ai/
 
 ## 📚 Documentation
 
-- **[PROJECT_MASTER.md](PROJECT_MASTER.md)** - Master index and navigation
-- **[workflow.md](workflow.md)** - Team collaboration guide
-- **Technical Specs:** fd.md, person1.md, person2.md, person3.md
-- **Build Lists:** build-list-*.md files
+- [QUICK_START.md](QUICK_START.md) - Fast local setup & run
+- [backend/README.md](backend/README.md) - Backend architecture + API
+- [backend/DEPLOY_TO_RENDER.md](backend/DEPLOY_TO_RENDER.md) - Backend deployment guide
+- [database/README.md](database/README.md) - Database setup + operations
+- [ml/README.md](ml/README.md) - ML module overview
 
 ---
 
@@ -103,7 +104,7 @@ This project is for educational/portfolio purposes.
 - ✅ Production deployment ready
 - ✅ **ML System: Production-ready and maintainable by backend team**
 
-**See [PROJECT_STATUS.md](PROJECT_STATUS.md) for complete system overview**
+For deeper details, see the module READMEs above.
 
 ---
 

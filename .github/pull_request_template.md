@@ -55,7 +55,7 @@
 - [ ] ML module (`ml/`)
 - [ ] Database schema / migrations (`database/` or `backend/migrations/`)
 - [ ] CI/CD pipelines (`.github/`)
-- [ ] Documentation (`docs/` or `*.md`)
+- [ ] Documentation (`*.md`)
 
 ## Screenshots / Screen Recordings
 
