@@ -488,7 +488,7 @@ SUPABASE_SERVICE_KEY=...
 
 ## ✅ Checklist
 
-Follow the [build-list-database.md](../docs/build-list-database.md) for complete implementation phases.
+The checklist below summarizes the database implementation phases.
 
 **Phase 1: Setup**
 - [x] Supabase project created
@@ -520,7 +520,7 @@ Follow the [build-list-database.md](../docs/build-list-database.md) for complete
 
 For database-related questions or issues:
 1. Check this README
-2. Review the build list: `docs/build-list-database.md`
+2. Review the implementation summary: [database/IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md)
 3. Run health check: `python scripts/health_check.py`
 4. Contact Person 2 (Database Engineer)
 

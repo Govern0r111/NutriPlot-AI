@@ -397,7 +397,6 @@ python backend/test_api_ml_integration.py
 - [../backend/API_EXAMPLES.md](../backend/API_EXAMPLES.md) - API usage examples
 
 ### For Project Team
-- [../docs/build-list-ml.md](../docs/build-list-ml.md) - Complete ML build checklist
 - [PROGRESS_TRACKER.md](PROGRESS_TRACKER.md) - Phase-by-phase tracker
 
 ## ⚠️ Limitations & Known Issues
@@ -456,7 +455,7 @@ See [docs/model_card.md](docs/model_card.md) for complete limitations and ethica
 **ML Engineer:** Person 3 (AI/ML and Computer Vision Engineer)  
 **Project Repository:** https://github.com/Govern0r111/NutriPlot-AI  
 **Issues:** Submit via GitHub Issues  
-**Documentation:** [../docs/](../docs/)
+**Documentation:** [docs/](docs/)
 
 ## 📄 License
 

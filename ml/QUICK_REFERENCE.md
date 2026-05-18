@@ -199,7 +199,7 @@ True  H  [95]  3    2     ← 95 healthy correctly classified
 ## 🔗 Important Links
 
 - **Main Guide**: `ml/GETTING_STARTED.md` ← START HERE!
-- **Detailed Build List**: `docs/build-list-ml.md`
+- **Progress Tracker**: `ml/PROGRESS_TRACKER.md`
 - **Training Notebook**: `ml/notebooks/COLAB_TRAINING_NOTEBOOK.py`
 - **Backend Integration**: `backend/services/ml_engine.py`
 - **Project Repo**: https://github.com/Govern0r111/NutriPlot-AI

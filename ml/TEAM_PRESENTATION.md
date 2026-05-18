@@ -702,10 +702,9 @@ A: Yes! Install TensorFlow with GPU support (`tensorflow-gpu`). Inference drops 
 **Training Materials:**
 - [Getting Started Guide](../ml/GETTING_STARTED.md) - Step-by-step training tutorial
 - [Experiment Log](../ml/EXPERIMENT_LOG.md) - Training history and decisions
-- [Troubleshooting Guide](ml/TROUBLESHOOTING.md) - Common issues (this presentation Section 8)
+- [Troubleshooting Guide](../ml/TROUBLESHOOTING.md) - Common issues (this presentation Section 8)
 
 **Development:**
-- [Build List](../docs/build-list-ml.md) - All phases tracking
 - [Progress Tracker](../ml/PROGRESS_TRACKER.md) - Phase completion checklist
 
 ---

@@ -484,7 +484,7 @@ Mark off as you complete:
 - Ensure classes are balanced
 - Increase training epochs
 - Add more augmentation
-- See Phase 8 in main build list
+- See Phase 8 notes in [PROGRESS_TRACKER.md](PROGRESS_TRACKER.md)
 
 ### "Training very slow"
 - Verify GPU is enabled (run !nvidia-smi)
@@ -507,11 +507,11 @@ After completing this guide:
 
 ---
 
-**Questions?** Check the main [build-list-ml.md](../../docs/build-list-ml.md) for detailed phase-by-phase instructions.
+**Questions?** Check [PROGRESS_TRACKER.md](PROGRESS_TRACKER.md) for detailed phase-by-phase tracking.
 
 **Need help?** Contact your teammates:
 - Person 1 (Backend): For API integration
 - Person 2 (Frontend): For UI integration
-- Check project documentation in `/docs`
+- Check ML documentation in [docs/](docs/)
 
 Good luck! 🚀🌱

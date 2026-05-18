@@ -373,7 +373,7 @@ find . -type f -name "*.pyc" -delete
 
 - Full Documentation: [database/README.md](README.md)
 - Setup Guide: [database/SETUP_GUIDE.md](SETUP_GUIDE.md)
-- Build List: [docs/build-list-database.md](../docs/build-list-database.md)
+- Implementation Summary: [database/IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md)
 
 ---
 

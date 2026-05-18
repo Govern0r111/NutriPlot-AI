@@ -440,7 +440,7 @@ psql "postgresql://postgres:PASSWORD@HOST:5432/postgres?sslmode=require" < backu
 ## Resources
 
 - [Database README](README.md) - Comprehensive documentation
-- [Build List](../docs/build-list-database.md) - Complete task checklist
+- [Implementation Summary](IMPLEMENTATION_SUMMARY.md) - Complete task checklist
 - [PostGIS Documentation](https://postgis.net/documentation/)
 - [Supabase Documentation](https://supabase.com/docs)
 - [Alembic Tutorial](https://alembic.sqlalchemy.org/en/latest/tutorial.html)
