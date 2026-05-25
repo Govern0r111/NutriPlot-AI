@@ -1,7 +1,7 @@
 # ML Testing Requirements
 
 # Core testing framework
-pytest>=7.4.0
+pytest>=9.0.3
 pytest-cov>=4.1.0        # Coverage reporting
 pytest-xdist>=3.3.0      # Parallel test execution
 pytest-timeout>=2.1.0    # Test timeouts
