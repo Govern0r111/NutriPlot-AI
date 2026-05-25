@@ -10,7 +10,7 @@ pillow==11.0.0
 
 # Data Science
 pandas==2.2.0
-matplotlib==3.8.0
+matplotlib==3.10.9
 seaborn==0.13.0
 
 # Model Evaluation
