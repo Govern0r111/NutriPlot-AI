@@ -9,7 +9,7 @@ python-multipart==0.0.18
 slowapi==0.1.9
 
 # Database dependencies
-sqlalchemy==2.0.36
+sqlalchemy==2.0.50
 geoalchemy2==0.15.2
 psycopg2-binary==2.9.10
 alembic==1.14.0
