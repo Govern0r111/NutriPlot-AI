@@ -5,7 +5,7 @@ pytest>=7.4.0
 pytest-cov>=4.1.0        # Coverage reporting
 pytest-xdist>=3.3.0      # Parallel test execution
 pytest-timeout>=2.1.0    # Test timeouts
-pytest-mock>=3.11.0      # Mocking utilities
+pytest-mock>=3.15.1      # Mocking utilities
 
 # Test utilities
 Pillow>=10.0.0           # Image manipulation for test fixtures
