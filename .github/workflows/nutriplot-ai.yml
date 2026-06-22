@@ -62,7 +62,7 @@ jobs:
         working-directory: frontend
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: "Setup Node ${{ env.NODE_VERSION }}"
         uses: actions/setup-node@v4
@@ -85,7 +85,7 @@ jobs:
         working-directory: backend
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: "Setup Python ${{ env.PYTHON_VERSION }}"
         uses: actions/setup-python@v5
@@ -130,7 +130,7 @@ jobs:
         working-directory: backend
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: "Setup Python ${{ env.PYTHON_VERSION }}"
         uses: actions/setup-python@v5
@@ -189,7 +189,7 @@ jobs:
         working-directory: frontend
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: "Setup Node ${{ env.NODE_VERSION }}"
         uses: actions/setup-node@v4
@@ -236,7 +236,7 @@ jobs:
     needs: [backend-test, frontend-build]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: "Setup Node ${{ env.NODE_VERSION }}"
         uses: actions/setup-node@v4
@@ -283,7 +283,7 @@ jobs:
       url: ${{ vars.BACKEND_URL }}
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: "Trigger Render deploy hook"
         env:
@@ -336,7 +336,7 @@ jobs:
         working-directory: frontend
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: "Setup Node ${{ env.NODE_VERSION }}"
         uses: actions/setup-node@v4
